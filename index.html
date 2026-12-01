@@ -240,6 +240,9 @@ details.more .bform{margin-top:10px}
 .dyf .chcell input{width:100%;min-width:44px;min-height:42px;font-size:20px;font-weight:600;text-align:center;padding:0 2px;-moz-appearance:textfield}
 .chcell input::-webkit-outer-spin-button,.chcell input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .chcell.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.sub{grid-column:1/-1;font-size:13px;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between;gap:8px}
+.sub .ok{color:var(--ok);font-weight:600}.sub .bad{color:var(--out);font-weight:600}
+.calc2{font-size:12px;color:var(--muted);margin-top:4px}
 .grp .tot{font-weight:400;color:var(--muted);font-size:14px;margin-left:6px}
 .dysum{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:12px 0}.dysum b{font-size:18px}
 .otable{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap;width:100%}
@@ -751,13 +754,20 @@ async function finishClock(file){
 /* ---------- สรุปการเข้าพักประจำวัน ---------- */
 const nf=n=>Number(n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
 const sumA=a=>(a||[]).reduce((x,y)=>x+(Number(y)||0),0);
-function dyTotals(){const f=S.dyf||{},n=k=>Number(f[k])||0,r=sumA(f.chR),ni=sumA(f.chN);return {r:r,n:ni,rooms:r+ni,rev:n('rrev')+n('nrev')}}
-function chCells(key){const D=S.Dy,f=S.dyf;return '<div class="chgrid">'+D.channels.map((c,k)=>{const v=f[key][k];
-  return '<div class="chcell'+(Number(v)>0?' on':'')+'"><div class="cn">'+esc(c)+'</div><div class="st"><button type="button" data-dystep="'+key+':'+k+':-1" aria-label="ลด '+esc(c)+'">−</button>'+
-  '<input id="dy-'+key+'-'+k+'" type="number" inputmode="numeric" min="0" step="1" value="'+esc(v===0?'0':v||'')+'" aria-label="'+esc(c)+'"><button type="button" data-dystep="'+key+':'+k+':1" aria-label="เพิ่ม '+esc(c)+'">+</button></div></div>'}).join('')+'</div>'}
-function dyRefreshTotals(){const x=dyTotals(),a=$('#dy-sum'),r=$('#dy-totR'),n=$('#dy-totN');
-  if(a)a.innerHTML='<span>รวมห้องที่ขายได้ <b>'+nf(x.rooms)+'</b></span><span>รายได้รวม <b>'+nf(x.rev)+'</b> บาท</span>';
-  if(r)r.textContent='รวม '+x.r+' รอบ';if(n)n.textContent='รวม '+x.n+' ห้อง'+(x.n>S.Dy.rooms?' (เกิน '+S.Dy.rooms+' ห้อง!)':'')}
+function dyCalc(){const T=S.Dy.types,f=S.dyf;return {r:T.reduce((a,t,k)=>a+(Number(f.tR[k])||0)*t.tprice,0),n:T.reduce((a,t,k)=>a+(Number(f.tN[k])||0)*t.price,0)}}
+function dyTotals(){const f=S.dyf||{},n=k=>Number(f[k])||0;const r=sumA(f.tR),ni=sumA(f.tN);return {r:r,n:ni,cr:sumA(f.chR),cn:sumA(f.chN),rooms:r+ni,rev:n('rrev')+n('nrev')}}
+function cells(key,labels){const f=S.dyf;return '<div class="chgrid">'+labels.map((c,k)=>{const v=f[key][k];
+  return '<div class="chcell'+(Number(v)>0?' on':'')+'"><div class="cn">'+c+'</div><div class="st"><button type="button" data-dystep="'+key+':'+k+':-1" aria-label="ลด">−</button>'+
+  '<input id="dy-'+key+'-'+k+'" type="number" inputmode="numeric" min="0" step="1" value="'+esc(v===0?'0':v||'')+'"><button type="button" data-dystep="'+key+':'+k+':1" aria-label="เพิ่ม">+</button></div></div>'}).join('')+'</div>'}
+function chkTxt(c,t,unit){return c===t?'<span class="ok">✓ ครบ '+t+' '+unit+'</span>':'<span class="bad">แยกแล้ว '+c+' จาก '+t+' '+unit+'</span>'}
+function dyRefreshTotals(){const x=dyTotals(),c=dyCalc(),f=S.dyf,set=(id,h)=>{const e=$('#'+id);if(e)e.innerHTML=h};
+  if(!f.rrevEdited){f.rrev=c.r;const e=$('#dy-rrev');if(e)e.value=c.r}
+  if(!f.nrevEdited){f.nrev=c.n;const e=$('#dy-nrev');if(e)e.value=c.n}
+  set('dy-sum','<span>รวมห้องที่ขายได้ <b>'+nf(x.rooms)+'</b></span><span>รายได้รวม <b>'+nf(x.rev)+'</b> บาท</span>');
+  set('dy-totR','รวม '+x.r+' รอบ');set('dy-totN','รวม '+x.n+' ห้อง');
+  set('dy-chkR',chkTxt(x.cr,x.r,'รอบ'));set('dy-chkN',chkTxt(x.cn,x.n,'ห้อง'));
+  set('dy-calcR','ตามราคาห้อง = '+nf(c.r)+' บาท'+(f.rrevEdited?' · <button class="linkbtn" data-dyauto="r">ใช้ตัวเลขนี้</button>':' (ส่วนลดหรือราคาต่าง แก้ตัวเลขได้)'));
+  set('dy-calcN','ตามราคาห้อง = '+nf(c.n)+' บาท'+(f.nrevEdited?' · <button class="linkbtn" data-dyauto="n">ใช้ตัวเลขนี้</button>':' (ส่วนลดหรือราคาต่าง แก้ตัวเลขได้)'))}
 function vDaily(){
   const D=S.Dy;if(!D)return '<div class="panel empty">กำลังโหลด…</div>';
   const f=S.dyf,e=D.entry,yd=dAdd(D.today,-1),t=dyTotals(),sg=D.suggest;
@@ -765,10 +775,15 @@ function vDaily(){
     '<button class="opt" data-dyday="'+D.today+'" aria-pressed="'+(D.date===D.today)+'">วันนี้</button><button class="opt" data-dyday="'+yd+'" aria-pressed="'+(D.date===yd)+'">เมื่อวาน</button>'+
     (isAdmin()?'<input type="date" id="dy-pick" max="'+D.today+'" value="'+esc(D.date)+'" aria-label="เลือกวันที่">':'')+'</h2>';
   h+='<p class="small muted" style="margin:0 0 10px">'+dLong(D.date)+' · '+(e?'✓ ส่งแล้วโดย '+esc(e.by)+' เมื่อ '+esc(e.at)+' (แก้แล้วส่งใหม่ได้)':'ยังไม่ได้ส่งสรุปของวันนี้')+'</p>';
-  h+='<div class="dyf"><div class="grp">ชั่วคราว (รอบ) แยกตามช่องทาง <span class="tot" id="dy-totR">รวม '+t.r+' รอบ</span></div>'+chCells('chR')+
-    '<div class="wide"><label for="dy-rrev">รายได้ชั่วคราวทั้งหมด (บาท)</label><input id="dy-rrev" type="number" inputmode="numeric" min="0" step="1" value="'+esc(f.rrev)+'" style="text-align:right;font-size:18px"></div>'+
-    '<div class="grp">ค้างคืน (ห้อง) แยกตามช่องทาง <span class="tot" id="dy-totN">รวม '+t.n+' ห้อง</span></div>'+chCells('chN')+
-    '<div class="wide"><label for="dy-nrev">รายได้ค้างคืนทั้งหมด (บาท)</label><input id="dy-nrev" type="number" inputmode="numeric" min="0" step="1" value="'+esc(f.nrev)+'" style="text-align:right;font-size:18px"></div>'+
+  const T=D.types;
+  h+='<div class="dyf"><div class="grp">🔁 ชั่วคราว <span class="tot" id="dy-totR">รวม '+t.r+' รอบ</span></div>'+
+    '<div class="sub"><span>1) แยกตามประเภทห้อง</span></div>'+cells('tR',T.map(x=>esc(x.type)+' · '+x.tprice+' บ.'))+
+    '<div class="sub"><span>2) แยกตามช่องทาง</span><span id="dy-chkR">'+chkTxt(t.cr,t.r,'รอบ')+'</span></div>'+cells('chR',D.channels.map(esc))+
+    '<div class="wide"><label for="dy-rrev">รายได้ชั่วคราวทั้งหมด (บาท)</label><input id="dy-rrev" type="number" inputmode="numeric" min="0" step="1" value="'+esc(f.rrev)+'" style="text-align:right;font-size:18px"><div class="calc2" id="dy-calcR"></div></div>'+
+    '<div class="grp">🌙 ค้างคืน <span class="tot" id="dy-totN">รวม '+t.n+' ห้อง</span></div>'+
+    '<div class="sub"><span>1) แยกตามประเภทห้อง</span></div>'+cells('tN',T.map(x=>esc(x.type)+' · '+x.count+' ห้อง'))+
+    '<div class="sub"><span>2) แยกตามช่องทาง</span><span id="dy-chkN">'+chkTxt(t.cn,t.n,'ห้อง')+'</span></div>'+cells('chN',D.channels.map(esc))+
+    '<div class="wide"><label for="dy-nrev">รายได้ค้างคืนทั้งหมด (บาท)</label><input id="dy-nrev" type="number" inputmode="numeric" min="0" step="1" value="'+esc(f.nrev)+'" style="text-align:right;font-size:18px"><div class="calc2" id="dy-calcN"></div></div>'+
     '<div class="wide"><label for="dy-note">หมายเหตุ (ถ้ามี)</label><input id="dy-note" type="text" value="'+esc(f.note)+'" placeholder="เช่น ห้อง A3 ปิดซ่อม"></div></div>';
   h+='<div class="dysum" id="dy-sum"><span>รวมห้องที่ขายได้ <b>'+nf(t.rooms)+'</b></span><span>รายได้รวม <b>'+nf(t.rev)+'</b> บาท</span></div>';
   h+='<div class="row-tools"><button class="btn" data-dysug>ดึงตัวเลขจากการจองในระบบ</button><span class="small muted grow">ในระบบมีการจอง: ชั่วคราว '+sg.rounds+' รอบ · ค้างคืน '+sg.nights+' ห้อง (walk-in ที่ไม่ได้บันทึกการจองต้องเพิ่มเอง)</span>'+
@@ -776,7 +791,8 @@ function vDaily(){
   return h;
 }
 async function loadDy(){if(S.dyloading)return;S.dyloading=true;try{const r=await call('daily',{date:S.dydate});S.Dy=r;const e=r.entry;
-  const z=r.channels.map(()=>0);S.dyf=e?{chR:e.chR.slice(),chN:e.chN.slice(),rrev:e.rrev,nrev:e.nrev,note:e.note}:{chR:z.slice(),chN:z.slice(),rrev:'',nrev:'',note:''};if(S.tab==='daily')render(true)}
+  const z=r.channels.map(()=>0),zt=r.types.map(()=>0);S.dyf=e?{chR:e.chR.slice(),chN:e.chN.slice(),tR:e.tR.slice(),tN:e.tN.slice(),rrev:e.rrev,nrev:e.nrev,note:e.note,rrevEdited:true,nrevEdited:true}
+    :{chR:z.slice(),chN:z.slice(),tR:zt.slice(),tN:zt.slice(),rrev:0,nrev:0,note:'',rrevEdited:false,nrevEdited:false};if(S.tab==='daily'){render(true);dyRefreshTotals()}}
   catch(e){if(e.message)toast(e.message)}finally{S.dyloading=false}}
 
 /* ---------- OCC (เฉพาะผู้บริหาร) ---------- */
@@ -797,6 +813,10 @@ function vOcc(){
   if(have.length){const avg={};['rounds','rrev','nights','nrev','total','rev','occR','ahr','revparR','occN','adr','revparN'].forEach(k=>avg[k]=Math.round(have.reduce((a,m)=>a+m[k],0)/have.length*100)/100);
     h+=row(avg,'ค่าเฉลี่ย ('+have.length+' เดือนที่ครบ)','avg')}
   h+='</tbody></table></div><p class="small muted" style="margin:8px 0 0">คิดแบบเดียวกับไฟล์ occ_hotel (round2): '+O.rooms+' ห้อง · ชั่วคราว '+O.roundsPerRoom+' รอบต่อห้องต่อวัน · แตะเดือนเพื่อดูรายวัน</p></section>';
+  if(sel&&sel.source==='daily'&&sel.tN){
+    h+='<section class="panel"><h2>แยกตามประเภทห้อง '+TH_FULL[sel.m-1]+'</h2><div style="overflow-x:auto"><table class="otable"><thead><tr><th>ประเภท</th><th>ห้อง</th><th>ชค. รอบ</th><th>OCC% รอบ</th><th>ค้างคืน</th><th>OCC% คืน</th></tr></thead><tbody>'+
+      O.types.map((t,k)=>{const sR=t.count*O.roundsPerRoom*sel.days,sN=t.count*sel.days;return '<tr><td>'+esc(t.type)+'</td><td>'+t.count+'</td><td>'+nf(sel.tR[k])+'</td><td>'+(sR?Math.round(sel.tR[k]/sR*1000)/10:0)+'%</td><td>'+nf(sel.tN[k])+'</td><td>'+(sN?Math.round(sel.tN[k]/sN*1000)/10:0)+'%</td></tr>'}).join('')+
+      '</tbody></table></div></section>'}
   if(sel&&sel.source==='daily'&&sel.chN){const tn=sel.nights||1,tr=sel.rounds||1;
     h+='<section class="panel"><h2>ช่องทางการขาย '+TH_FULL[sel.m-1]+'</h2><div style="overflow-x:auto"><table class="otable"><thead><tr><th>ช่องทาง</th><th>ชั่วคราว (รอบ)</th><th>%</th><th>ค้างคืน (ห้อง)</th><th>%</th></tr></thead><tbody>'+
       O.channels.map((c,k)=>'<tr><td>'+esc(c)+'</td><td>'+nf(sel.chR[k])+'</td><td>'+Math.round(sel.chR[k]/tr*100)+'%</td><td>'+nf(sel.chN[k])+'</td><td>'+Math.round(sel.chN[k]/tn*100)+'%</td></tr>').join('')+
@@ -827,6 +847,7 @@ function render(force){
   if(S.tab==='att'&&(!S.A||S.A.date!==S.adate))loadA();
   if(S.tab==='booking'&&!S.B&&!S.bloading){const c=cache.get('bk_'+S.bdate);if(c&&!S.pendingOpen)S.B=c;S.bloading=true;loadB().finally(()=>S.bloading=false)}
   if(S.tab==='calendar'&&(!S.C||S.C.month!==S.cmonth)){const c=cache.get('cal_'+S.cmonth);if(c)S.C=c;if(!cInflight[S.cmonth])loadC()}
+  if(S.tab==='daily')setTimeout(()=>{if(S.dyf&&S.Dy)dyRefreshTotals()},0);
   view.innerHTML=S.tab==='daily'?vDaily():S.tab==='occ'?vOcc():S.tab==='att'?vAtt():S.tab==='calendar'?vCalendar():S.tab==='booking'?vBooking():S.tab==='count'?vCount():S.tab==='report'?vReport():S.tab==='settings'?vSettings():S.tab==='users'?vUsers():vRecord();
   window.scrollTo(0,sy);
   const q=$('#f-qty');if(q)q.focus({preventScroll:true});
@@ -845,8 +866,8 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-ta
   S.tab=b.dataset.tab;S.open=null;S.confirmDel=null;S.editUser=null;S.dirty=false;render(true);if(S.tab==='calendar'&&S.C&&!cInflight[S.cmonth])loadC();if(S.tab==='booking'&&S.B&&!S.bform&&!S.bloading)loadB()});
 
 view.addEventListener('input',e=>{const t=e.target;
-  if(S.dyf&&/^dy-(rrev|nrev|note)$/.test(t.id)){S.dyf[t.id.slice(3)]=t.value;dyRefreshTotals();return}
-  const cm=/^dy-(chR|chN)-(\d+)$/.exec(t.id);if(S.dyf&&cm){S.dyf[cm[1]][+cm[2]]=t.value===''?'':Math.max(0,Math.round(+t.value)||0);t.closest('.chcell').classList.toggle('on',Number(t.value)>0);dyRefreshTotals();return}
+  if(S.dyf&&/^dy-(rrev|nrev|note)$/.test(t.id)){const k=t.id.slice(3);S.dyf[k]=t.value;if(k!=='note')S.dyf[k+'Edited']=true;dyRefreshTotals();return}
+  const cm=/^dy-(chR|chN|tR|tN)-(\d+)$/.exec(t.id);if(S.dyf&&cm){S.dyf[cm[1]][+cm[2]]=t.value===''?'':Math.max(0,Math.round(+t.value)||0);t.closest('.chcell').classList.toggle('on',Number(t.value)>0);dyRefreshTotals();return}
   if(S.bform&&['f-guest','f-phone','f-ref','f-note'].indexOf(t.id)>=0){S.bform[t.id.slice(2)]=t.value;if(t.id==='f-guest'){const sv=$('#b-save'),mi=formMissing();if(sv)sv.disabled=mi.length>0;const g=sv&&sv.previousElementSibling&&sv.previousElementSibling.previousElementSibling;if(g)g.textContent=mi.length?'ยังขาด: '+mi.join(', '):''}return}
   if(t.id==='f-q'){S.q=t.value;const ql=S.q.trim().toLowerCase();view.querySelectorAll('#ilist .item').forEach(el=>el.hidden=!!ql&&!el.dataset.name.includes(ql));return}
   if(t.dataset.c){S.dirty=true;const v=num(t.value);const cell=view.querySelector('[data-d="'+t.dataset.c+'"]');const d=v==null?null:v-Number(t.dataset.exp);
@@ -872,10 +893,13 @@ view.addEventListener('click',async e=>{
   if(b.dataset.dyday){S.dydate=b.dataset.dyday;loadDy();return}
   if(b.dataset.dystep){const [k,i,d]=b.dataset.dystep.split(':');const a=S.dyf[k];a[+i]=Math.max(0,(Number(a[+i])||0)+(+d));
     const inp=$('#dy-'+k+'-'+i);if(inp){inp.value=a[+i];inp.closest('.chcell').classList.toggle('on',a[+i]>0)}dyRefreshTotals();return}
-  if(b.hasAttribute('data-dysug')){const g=S.Dy.suggest;S.dyf=Object.assign({},S.dyf,{chR:g.chR.slice(),chN:g.chN.slice(),rrev:g.rrev,nrev:g.nrev});render(true);return}
+  if(b.hasAttribute('data-dysug')){const g=S.Dy.suggest;S.dyf=Object.assign({},S.dyf,{chR:g.chR.slice(),chN:g.chN.slice(),tR:g.tR.slice(),tN:g.tN.slice(),rrevEdited:false,nrevEdited:false});render(true);return}
+  if(b.dataset.dyauto){S.dyf[b.dataset.dyauto==='r'?'rrevEdited':'nrevEdited']=false;dyRefreshTotals();return}
   if(b.id==='dy-save'){const f=S.dyf,x=dyTotals();if(f.rrev===''||f.nrev===''){toast('ใส่รายได้ทั้ง 2 ช่อง (ไม่มีให้ใส่ 0)');return}
     if(x.n>S.Dy.rooms){toast('ค้างคืนรวมเกิน '+S.Dy.rooms+' ห้อง');return}
-    b.disabled=true;try{const r=await call('saveDaily',{d:{date:S.Dy.date,chR:f.chR.map(v=>+v||0),rrev:+f.rrev,chN:f.chN.map(v=>+v||0),nrev:+f.nrev,note:f.note||''}});S.Dy=r;S.O=null;toast('ส่งสรุป '+dLong(r.date)+' แล้ว');render(true)}
+    if(x.cr!==x.r){toast('ชั่วคราว: แยกช่องทาง '+x.cr+' รอบ ยังไม่ตรงกับแยกประเภท '+x.r+' รอบ');return}
+    if(x.cn!==x.n){toast('ค้างคืน: แยกช่องทาง '+x.cn+' ห้อง ยังไม่ตรงกับแยกประเภท '+x.n+' ห้อง');return}
+    b.disabled=true;try{const r=await call('saveDaily',{d:{date:S.Dy.date,chR:f.chR.map(v=>+v||0),tR:f.tR.map(v=>+v||0),rrev:+f.rrev,chN:f.chN.map(v=>+v||0),tN:f.tN.map(v=>+v||0),nrev:+f.nrev,note:f.note||''}});S.Dy=r;const e=r.entry;S.dyf={chR:e.chR.slice(),chN:e.chN.slice(),tR:e.tR.slice(),tN:e.tN.slice(),rrev:e.rrev,nrev:e.nrev,note:e.note,rrevEdited:true,nrevEdited:true};S.O=null;toast('ส่งสรุป '+dLong(r.date)+' แล้ว');render(true)}
     catch(err){toast(err.message);b.disabled=false}return}
   if(b.dataset.oyear){S.oyear=+b.dataset.oyear;S.omonth=S.oyear+localToday().slice(4,7);loadO();return}
   if(b.dataset.ashift){S.ashift=b.dataset.ashift;render(true);return}
