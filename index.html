@@ -244,6 +244,23 @@ details.more .bform{margin-top:10px}
 .sub .ok{color:var(--ok);font-weight:600}.sub .bad{color:var(--out);font-weight:600}
 .calc2{font-size:12px;color:var(--muted);margin-top:4px}
 .grp .tot{font-weight:400;color:var(--muted);font-size:14px;margin-left:6px}
+.ef{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:560px}
+.ef .wide{grid-column:1/-1}.ef label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+.ef input,.ef select{width:100%;min-height:46px;border-radius:10px;font-size:16px}
+.ef #ef-amount{font-size:22px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.ef .toggle{max-width:none}.ef .opt.boss[aria-pressed="true"]{background:var(--out);border-color:var(--out);color:#fff}
+.ef .dchips{display:flex;gap:6px;margin-bottom:6px}.ef .dchips .opt{min-height:38px;min-width:0;flex:1}
+.ebtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.eday{font-size:13px;color:var(--muted);font-weight:600;display:flex;justify-content:space-between;margin:14px 0 2px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.erow{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);cursor:pointer;font-size:14px}
+.eday+.erow{border-top:0}.erow .ei{flex:1;min-width:0}.erow .ei small{display:block;color:var(--muted);font-size:12px}
+.erow .ea{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.erow.boss .ea,.erow.boss .ei b{color:var(--out)}.erow.sel{background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.tagb{font-size:11px;font-weight:600;background:var(--out);color:#fff;border-radius:999px;padding:1px 7px;margin-left:6px;white-space:nowrap}
+.catbar{height:6px;border-radius:3px;background:var(--accent);opacity:.75;min-width:2px}
+.mnav{display:flex;align-items:center;gap:6px}.mnav button{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:18px}
+.cashf{display:grid;grid-template-columns:1.3fr 1fr 1.3fr;gap:8px;max-width:560px}.cashf input{width:100%;min-height:44px;border-radius:10px}
+@media (max-width:420px){.cashf{grid-template-columns:1fr 1fr}.cashf .amt{grid-column:1/-1}}
 .dysum{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:12px 0}.dysum b{font-size:18px}
 .otable{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap;width:100%}
 .otable th{font-size:11px;color:var(--muted);font-weight:500;text-align:right;padding:6px 6px;border-bottom:1px solid var(--line)}
@@ -297,6 +314,7 @@ details.more .bform{margin-top:10px}
         <button data-tab="booking">การจอง</button>
         <button data-tab="att">ลงเวลา</button>
         <button data-tab="daily">สรุปวัน</button>
+        <button data-tab="expense">ค่าใช้จ่าย</button>
         <button data-tab="occ" data-exec>OCC</button>
         <button data-tab="record">รับเข้า / เบิกออก</button>
         <button data-tab="count">นับสต๊อก</button>
@@ -340,7 +358,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 const cache={get(k){try{const v=localStorage.getItem('twc_'+k);return v?JSON.parse(v):null}catch(e){return null}},
   set(k,v){try{localStorage.setItem('twc_'+k,JSON.stringify(v))}catch(e){try{cache.clear()}catch(_){}}},
   clear(){try{Object.keys(localStorage).filter(k=>k.indexOf('twc_')===0).forEach(k=>localStorage.removeItem(k))}catch(e){}}};
-const S={token:store.get('tw_token'),D:null,tab:'calendar',month:localToday().slice(0,7),date:localToday(),
+const S={token:store.get('tw_token'),D:null,tab:'calendar',emonth:localToday().slice(0,7),month:localToday().slice(0,7),date:localToday(),
   q:'',open:null,round:'mid',dirty:false,confirmDel:null,editUser:null,pin:'',busy:0,
   B:null,bdate:localToday(),bform:null,bloading:false,bbusy:null,
   C:null,cmonth:localToday().slice(0,7),csel:localToday(),cloading:false,
@@ -380,7 +398,7 @@ function loginStep(){const n=store.get('tw_lname'),L=loginNames();
   if(pick)drawNames();else{$('#lwho').innerHTML='สวัสดี <b>'+esc(n)+'</b> · <button class="linkbtn" data-lchange>ไม่ใช่ฉัน</button>';drawDots()}}
 async function refreshNames(){try{const r=await call('names',{});store.set('tw_names',JSON.stringify(r));if(!$('#login').hidden)loginStep()}catch(e){if(!loginNames()){store.set('tw_lname',null);$('#lstep1').hidden=true;$('#lstep2').style.display='contents';$('#lwho').textContent=''}}}
 function showLogin(msg){
-  S.token=null;store.set('tw_token',null);S.D=null;S.C=null;S.B=null;S.pin='';cache.clear();
+  S.token=null;store.set('tw_token',null);S.D=null;S.C=null;S.B=null;S.E=null;S.ef=null;S.O=null;S.Dy=null;S.A=null;S.pin='';cache.clear();
   $('#app').hidden=true;$('#login').hidden=false;$('#lerr').textContent=msg||'';loginStep();refreshNames();
 }
 $('#login').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -796,6 +814,78 @@ async function loadDy(){if(S.dyloading)return;S.dyloading=true;try{const r=await
     :{chR:z.slice(),chN:z.slice(),tR:zt.slice(),tN:zt.slice(),tX:zt.slice(),rrev:0,nrev:0,note:'',rrevEdited:false,nrevEdited:false};if(S.tab==='daily'){render(true);dyRefreshTotals()}}
   catch(e){if(e.message)toast(e.message)}finally{S.dyloading=false}}
 
+/* ---------- ค่าใช้จ่าย ---------- */
+const efNew=keep=>({id:null,date:(keep&&keep.date)||localToday(),item:'',cat:'',amount:'',pay:'เงินสำรอง',note:'',autoCat:true});
+function eRows(L,canEdit){let h='',last='';L.forEach(x=>{if(x.date!==last){last=x.date;const tot=L.filter(y=>y.date===x.date).reduce((a,y)=>a+y.amount,0);h+='<div class="eday"><span>'+dLong(x.date)+'</span><span>'+nf(tot)+' บาท</span></div>'}
+  const boss=x.pay!=='เงินสำรอง';h+='<div class="erow'+(boss?' boss':'')+(S.ef&&S.ef.id===x.id?' sel':'')+'"'+(canEdit(x)?' data-eid="'+esc(x.id)+'"':'')+'><span class="ei"><b>'+esc(x.item)+'</b>'+(boss?'<span class="tagb">บอสจ่าย</span>':'')+
+    '<small>'+esc(x.cat)+(S.E.full?' · '+esc(x.by):'')+(x.note?' · '+esc(x.note):'')+'</small></span><span class="ea">'+nf(x.amount)+'</span></div>'});return h}
+function vExp(){
+  const E=S.E;if(!E)return '<div class="panel empty">กำลังโหลด…</div>';
+  if(!S.ef)S.ef=efNew();const f=S.ef,yd=dAdd(E.today,-1);
+  let h='<section class="panel"><h2>'+(f.id?'แก้ไขรายการค่าใช้จ่าย':'บันทึกค่าใช้จ่าย')+'</h2><div class="ef">'+
+    '<div class="wide"><label for="ef-date">วันที่จ่าย</label><div class="dchips"><button type="button" class="opt" data-eday="'+E.today+'" aria-pressed="'+(f.date===E.today)+'">วันนี้</button><button type="button" class="opt" data-eday="'+yd+'" aria-pressed="'+(f.date===yd)+'">เมื่อวาน</button></div>'+
+    '<input type="date" id="ef-date" value="'+esc(f.date)+'" max="'+E.today+'"'+(E.minDate?' min="'+E.minDate+'"':'')+'></div>'+
+    '<div class="wide"><label for="ef-item">รายการ</label><input id="ef-item" type="text" list="ef-known" autocomplete="off" value="'+esc(f.item)+'" placeholder="เช่น ค่าทิชชู่ส้ม, ค่าน้ำดื่มพนักงาน"><datalist id="ef-known">'+E.known.map(k=>'<option value="'+esc(k[0])+'">').join('')+'</datalist></div>'+
+    '<div class="wide"><label for="ef-cat">หมวด</label><select id="ef-cat"><option value="">— เลือกหมวด —</option>'+E.cats.concat(f.cat&&E.cats.indexOf(f.cat)<0?[f.cat]:[]).map(c=>'<option'+(c===f.cat?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>'+
+    '<div class="wide"><label for="ef-amount">จำนวนเงิน (บาท)</label><input id="ef-amount" type="number" inputmode="decimal" min="0" step="0.01" value="'+esc(f.amount)+'" placeholder="0"></div>'+
+    '<div class="wide"><label>จ่ายจาก</label><div class="toggle">'+E.pays.map(p=>'<button type="button" class="opt'+(p!=='เงินสำรอง'?' boss':'')+'" data-epay="'+esc(p)+'" aria-pressed="'+(f.pay===p)+'">'+esc(p)+'</button>').join('')+'</div></div>'+
+    '<div class="wide"><label for="ef-note">หมายเหตุ (ถ้ามี)</label><input id="ef-note" type="text" value="'+esc(f.note)+'" placeholder="เช่น ร้าน, เลขบิล"></div></div>'+
+    '<div class="ebtns"><button type="button" class="btn ok" id="ef-save">'+(f.id?'บันทึกการแก้ไข':'บันทึกค่าใช้จ่าย')+'</button>'+
+    (f.id?'<button type="button" class="btn" id="ef-cancel">ยกเลิก</button><button type="button" class="btn" id="ef-del" style="color:var(--out);margin-left:auto">'+(S.edel===f.id?'กดอีกครั้งเพื่อลบ':'ลบรายการนี้')+'</button>':'')+'</div>';
+  if(!E.full)h+='<p class="small muted" style="margin:10px 0 0">แก้หรือลบได้เฉพาะรายการของตัวเองใน 7 วันล่าสุด (แตะที่รายการ) · ยอดรวมทั้งเดือนดูได้เฉพาะผู้บริหาร ผจก. และรองผจก.</p>';
+  h+='</section>';
+  if(!E.full){h+='<section class="panel"><h2>ที่ฉันบันทึก 7 วันล่าสุด</h2>'+(E.items.length?eRows(E.items,()=>true):'<p class="muted small">ยังไม่มีรายการ</p>')+'</section>';return h}
+  const mi=+E.month.slice(5,7),y=+E.month.slice(0,4);
+  h+='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="mnav"><button type="button" data-emonth="-1" aria-label="เดือนก่อน">‹</button><span>ค่าใช้จ่าย '+TH_FULL[mi-1]+' '+(y+543)+'</span><button type="button" data-emonth="1" aria-label="เดือนถัดไป"'+(E.month>=E.today.slice(0,7)?' disabled':'')+'>›</button></span></h2>'+
+    '<div class="kpis"><div class="kpi"><b>'+nf(E.total)+'</b><span>ค่าใช้จ่ายรวม (บาท)</span></div><div class="kpi"><b>'+nf(E.petty)+'</b><span>จ่ายจากเงินสำรอง</span></div>'+
+    '<div class="kpi"><b style="color:var(--out)">'+nf(E.boss)+'</b><span>บอสจ่าย</span></div><div class="kpi"><b>'+nf(E.cashIn)+'</b><span>รับเงินสำรองเดือนนี้</span></div>'+
+    '<div class="kpi"><b'+(E.balance<0?' style="color:var(--out)"':'')+'>'+nf(E.balance)+'</b><span>เงินสำรองคงเหลือ (ยกมา '+nf(E.open)+')</span></div></div>';
+  const mx=Math.max(1,...E.byCat.map(c=>c.amount));
+  h+=E.byCat.length?'<div style="overflow-x:auto"><table class="otable"><thead><tr><th>หมวด</th><th>รายการ</th><th>จำนวนเงิน</th><th>%</th><th style="width:28%"></th></tr></thead><tbody>'+
+    E.byCat.map(c=>'<tr><td>'+esc(c.cat)+'</td><td>'+c.count+'</td><td>'+nf(c.amount)+'</td><td>'+(E.total?Math.round(c.amount/E.total*1000)/10:0)+'%</td><td><div class="catbar" style="width:'+Math.round(c.amount/mx*100)+'%"></div></td></tr>').join('')+
+    '<tr class="avg"><td>รวม</td><td>'+E.items.length+'</td><td>'+nf(E.total)+'</td><td>100%</td><td></td></tr></tbody></table></div>':'<p class="muted small">เดือนนี้ยังไม่มีค่าใช้จ่าย</p>';
+  h+='</section>';
+  h+='<section class="panel"><h2>รายการทั้งเดือน</h2><p class="small muted" style="margin:0">สีแดง = บอสจ่าย · แตะรายการเพื่อแก้หรือลบ</p>'+(E.items.length?eRows(E.items,()=>true):'<p class="muted small">ยังไม่มีรายการ</p>')+'</section>';
+  const now=new Date();
+  h+='<section class="panel"><h2>รับเงินสำรอง '+TH_FULL[mi-1]+'</h2>'+
+    (E.cash.length?E.cash.map(c=>'<div class="erow" style="cursor:default"><span class="ei"><b>'+dLong(c.date)+(c.time?' · '+esc(c.time)+' น.':'')+'</b><small>'+esc(c.by)+(c.note?' · '+esc(c.note):'')+'</small></span><span class="ea">'+nf(c.amount)+'</span>'+
+      '<button type="button" class="linkbtn" data-cdel="'+esc(c.id)+'" style="color:var(--out)">'+(S.cdel===c.id?'กดอีกครั้งเพื่อลบ':'ลบ')+'</button></div>').join('')+
+      '<div class="eday" style="border:0"><span>รวม</span><span>'+nf(E.cashIn)+' บาท</span></div>':'<p class="muted small">ยังไม่มีการรับเงินสำรองเดือนนี้</p>')+
+    '<div class="cashf" style="margin-top:10px"><input type="date" id="ec-date" value="'+E.today+'" max="'+E.today+'" aria-label="วันที่รับ"><input type="time" id="ec-time" value="'+pad(now.getHours())+':'+pad(now.getMinutes())+'" aria-label="เวลา">'+
+    '<input class="amt" type="number" id="ec-amount" inputmode="decimal" min="0" step="0.01" placeholder="จำนวนเงิน" aria-label="จำนวนเงิน"></div>'+
+    '<div class="ebtns"><button type="button" class="btn ok" id="ec-save">บันทึกรับเงินสำรอง</button></div></section>';
+  return h;
+}
+async function loadE(){if(S.eloading)return;S.eloading=true;try{const r=await call('expenses',{month:S.emonth});S.E=r;if(r.full)S.emonth=r.month;if(S.tab==='expense')render(true)}
+  catch(e){if(e.message)toast(e.message)}finally{S.eloading=false}}
+function efSync(){const f=S.ef,g=id=>$('#'+id);if(!f)return;['item','amount','note'].forEach(k=>{const e=g('ef-'+k);if(e)f[k]=e.value});const d=g('ef-date');if(d&&d.value)f.date=d.value;const c=g('ef-cat');if(c)f.cat=c.value}
+view.addEventListener('input',e=>{if(S.tab!=='expense'||!S.ef)return;const t=e.target;
+  if(t.id==='ef-item'){S.ef.item=t.value;const k=S.E.known.find(x=>x[0]===t.value.trim());const c=$('#ef-cat');if(k&&c&&(S.ef.autoCat||!c.value)&&S.E.cats.indexOf(k[1])>=0){c.value=k[1];S.ef.cat=k[1];S.ef.autoCat=true}}
+  if(t.id==='ef-amount')S.ef.amount=t.value;if(t.id==='ef-note')S.ef.note=t.value});
+view.addEventListener('change',e=>{if(S.tab!=='expense'||!S.ef)return;const t=e.target;
+  if(t.id==='ef-cat'){S.ef.cat=t.value;S.ef.autoCat=false}
+  if(t.id==='ef-date'&&t.value){S.ef.date=t.value;view.querySelectorAll('[data-eday]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.eday===t.value)))}});
+view.addEventListener('click',async e=>{if(S.tab!=='expense'||!S.E)return;
+  const row=e.target.closest('[data-eid]');if(row&&!e.target.closest('button')){const x=S.E.items.find(i=>i.id===row.dataset.eid);if(x){S.ef=Object.assign(efNew(),x,{autoCat:false});S.edel=null;render(true);window.scrollTo({top:0,behavior:'smooth'})}return}
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.eday){efSync();S.ef.date=b.dataset.eday;render(true);return}
+  if(b.dataset.epay){efSync();S.ef.pay=b.dataset.epay;render(true);return}
+  if(b.dataset.emonth){S.emonth=monthAdd(S.emonth,+b.dataset.emonth);S.E=null;render(true);return}
+  if(b.id==='ef-cancel'){S.ef=efNew(S.ef);S.edel=null;render(true);return}
+  if(b.id==='ef-del'){const id=S.ef.id;if(S.edel!==id){S.edel=id;render(true);return}
+    b.disabled=true;try{S.E=await call('delExpense',{id:id,month:S.emonth});S.ef=efNew(S.ef);S.edel=null;toast('ลบรายการแล้ว');render(true)}catch(err){toast(err.message);b.disabled=false}return}
+  if(b.id==='ef-save'){efSync();const f=S.ef;
+    if(!f.item.trim()){toast('ใส่ชื่อรายการ');$('#ef-item').focus();return}
+    if(!f.cat){toast('เลือกหมวด');$('#ef-cat').focus();return}
+    if(!(Number(f.amount)>0)){toast('ใส่จำนวนเงิน');$('#ef-amount').focus();return}
+    b.disabled=true;try{const was=f.id;S.E=await call('saveExpense',{e:{id:f.id,date:f.date,item:f.item,cat:f.cat,amount:Number(f.amount),pay:f.pay,note:f.note},month:S.emonth});
+      toast((was?'แก้ไข':'บันทึก')+' '+f.item.trim()+' '+nf(f.amount)+' บาท แล้ว');S.ef=efNew(f);S.edel=null;render(true)}catch(err){toast(err.message);b.disabled=false}return}
+  if(b.dataset.cdel){const id=b.dataset.cdel;if(S.cdel!==id){S.cdel=id;render(true);return}
+    b.disabled=true;try{S.E=await call('delCash',{id:id,month:S.emonth});S.cdel=null;toast('ลบแล้ว');render(true)}catch(err){toast(err.message);b.disabled=false}return}
+  if(b.id==='ec-save'){const a=Number($('#ec-amount').value);if(!(a>0)){toast('ใส่จำนวนเงินที่รับ');$('#ec-amount').focus();return}
+    b.disabled=true;try{S.E=await call('saveCash',{c:{date:$('#ec-date').value,time:$('#ec-time').value,amount:a},month:S.emonth});toast('บันทึกรับเงินสำรอง '+nf(a)+' บาท แล้ว');render(true)}catch(err){toast(err.message);b.disabled=false}return}
+});
+
 /* ---------- OCC (เฉพาะผู้บริหาร) ---------- */
 function vOcc(){
   const O=S.O;if(!O)return '<div class="panel empty">กำลังโหลด…</div>';
@@ -842,14 +932,15 @@ function render(force){
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.tab)));
   if(!force&&(S.dirty||(document.activeElement&&view.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')))return;
   const sy=window.scrollY;
-  document.querySelector('.month').hidden=['booking','calendar','att','daily','occ'].indexOf(S.tab)>=0;
+  document.querySelector('.month').hidden=['booking','calendar','att','daily','occ','expense'].indexOf(S.tab)>=0;
   if(S.tab==='daily'&&(!S.Dy||S.Dy.date!==S.dydate))loadDy();
+  if(S.tab==='expense'&&(!S.E||(S.E.full&&S.E.month!==S.emonth)))loadE();
   if(S.tab==='occ'&&(!S.O||S.O.year!==S.oyear||S.O.month!==S.omonth))loadO();
   if(S.tab==='att'&&(!S.A||S.A.date!==S.adate))loadA();
   if(S.tab==='booking'&&!S.B&&!S.bloading){const c=cache.get('bk_'+S.bdate);if(c&&!S.pendingOpen)S.B=c;S.bloading=true;loadB().finally(()=>S.bloading=false)}
   if(S.tab==='calendar'&&(!S.C||S.C.month!==S.cmonth)){const c=cache.get('cal_'+S.cmonth);if(c)S.C=c;if(!cInflight[S.cmonth])loadC()}
   if(S.tab==='daily')setTimeout(()=>{if(S.dyf&&S.Dy)dyRefreshTotals()},0);
-  view.innerHTML=S.tab==='daily'?vDaily():S.tab==='occ'?vOcc():S.tab==='att'?vAtt():S.tab==='calendar'?vCalendar():S.tab==='booking'?vBooking():S.tab==='count'?vCount():S.tab==='report'?vReport():S.tab==='settings'?vSettings():S.tab==='users'?vUsers():vRecord();
+  view.innerHTML=S.tab==='expense'?vExp():S.tab==='daily'?vDaily():S.tab==='occ'?vOcc():S.tab==='att'?vAtt():S.tab==='calendar'?vCalendar():S.tab==='booking'?vBooking():S.tab==='count'?vCount():S.tab==='report'?vReport():S.tab==='settings'?vSettings():S.tab==='users'?vUsers():vRecord();
   window.scrollTo(0,sy);
   const q=$('#f-qty');if(q)q.focus({preventScroll:true});
 }
