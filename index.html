@@ -754,8 +754,8 @@ async function finishClock(file){
 /* ---------- สรุปการเข้าพักประจำวัน ---------- */
 const nf=n=>Number(n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
 const sumA=a=>(a||[]).reduce((x,y)=>x+(Number(y)||0),0);
-function dyCalc(){const T=S.Dy.types,f=S.dyf;return {r:T.reduce((a,t,k)=>a+(Number(f.tR[k])||0)*t.tprice,0),n:T.reduce((a,t,k)=>a+(Number(f.tN[k])||0)*t.price,0)}}
-function dyTotals(){const f=S.dyf||{},n=k=>Number(f[k])||0;const r=sumA(f.tR),ni=sumA(f.tN);return {r:r,n:ni,cr:sumA(f.chR),cn:sumA(f.chN),rooms:r+ni,rev:n('rrev')+n('nrev')}}
+function dyCalc(){const T=S.Dy.types,f=S.dyf;return {r:T.reduce((a,t,k)=>a+(Number(f.tR[k])||0)*t.tprice+(Number(f.tX[k])||0)*t.xprice,0),n:T.reduce((a,t,k)=>a+(Number(f.tN[k])||0)*t.price,0)}}
+function dyTotals(){const f=S.dyf||{},n=k=>Number(f[k])||0;const r=sumA(f.tR),ni=sumA(f.tN);return {r:r,n:ni,x:sumA(f.tX),cr:sumA(f.chR),cn:sumA(f.chN),rooms:r+ni,rev:n('rrev')+n('nrev')}}
 function cells(key,labels){const f=S.dyf;return '<div class="chgrid">'+labels.map((c,k)=>{const v=f[key][k];
   return '<div class="chcell'+(Number(v)>0?' on':'')+'"><div class="cn">'+c+'</div><div class="st"><button type="button" data-dystep="'+key+':'+k+':-1" aria-label="ลด">−</button>'+
   '<input id="dy-'+key+'-'+k+'" type="number" inputmode="numeric" min="0" step="1" value="'+esc(v===0?'0':v||'')+'"><button type="button" data-dystep="'+key+':'+k+':1" aria-label="เพิ่ม">+</button></div></div>'}).join('')+'</div>'}
@@ -764,9 +764,9 @@ function dyRefreshTotals(){const x=dyTotals(),c=dyCalc(),f=S.dyf,set=(id,h)=>{co
   if(!f.rrevEdited){f.rrev=c.r;const e=$('#dy-rrev');if(e)e.value=c.r}
   if(!f.nrevEdited){f.nrev=c.n;const e=$('#dy-nrev');if(e)e.value=c.n}
   set('dy-sum','<span>รวมห้องที่ขายได้ <b>'+nf(x.rooms)+'</b></span><span>รายได้รวม <b>'+nf(x.rev)+'</b> บาท</span>');
-  set('dy-totR','รวม '+x.r+' รอบ');set('dy-totN','รวม '+x.n+' ห้อง');
+  set('dy-totR','รวม '+x.r+' รอบ');set('dy-totX','รวม '+x.x+' ชม.');set('dy-totN','รวม '+x.n+' ห้อง');
   set('dy-chkR',chkTxt(x.cr,x.r,'รอบ'));set('dy-chkN',chkTxt(x.cn,x.n,'ห้อง'));
-  set('dy-calcR','ตามราคาห้อง = '+nf(c.r)+' บาท'+(f.rrevEdited?' · <button class="linkbtn" data-dyauto="r">ใช้ตัวเลขนี้</button>':' (ส่วนลดหรือราคาต่าง แก้ตัวเลขได้)'));
+  set('dy-calcR','ตามราคาห้อง + ต่อเวลา = '+nf(c.r)+' บาท'+(f.rrevEdited?' · <button class="linkbtn" data-dyauto="r">ใช้ตัวเลขนี้</button>':' (ส่วนลดหรือราคาต่าง แก้ตัวเลขได้)'));
   set('dy-calcN','ตามราคาห้อง = '+nf(c.n)+' บาท'+(f.nrevEdited?' · <button class="linkbtn" data-dyauto="n">ใช้ตัวเลขนี้</button>':' (ส่วนลดหรือราคาต่าง แก้ตัวเลขได้)'))}
 function vDaily(){
   const D=S.Dy;if(!D)return '<div class="panel empty">กำลังโหลด…</div>';
@@ -778,6 +778,7 @@ function vDaily(){
   const T=D.types;
   h+='<div class="dyf"><div class="grp">🔁 ชั่วคราว <span class="tot" id="dy-totR">รวม '+t.r+' รอบ</span></div>'+
     '<div class="sub"><span>1) แยกตามประเภทห้อง</span></div>'+cells('tR',T.map(x=>esc(x.type)+' · '+x.tprice+' บ.'))+
+    '<div class="sub"><span>⏱ ต่อเวลา (จำนวนชั่วโมง ไม่นับเป็นรอบ)</span><span id="dy-totX">รวม '+t.x+' ชม.</span></div>'+cells('tX',T.map(x=>esc(x.type)+' · ชม.ละ '+x.xprice+' บ.'))+
     '<div class="sub"><span>2) แยกตามช่องทาง</span><span id="dy-chkR">'+chkTxt(t.cr,t.r,'รอบ')+'</span></div>'+cells('chR',D.channels.map(esc))+
     '<div class="wide"><label for="dy-rrev">รายได้ชั่วคราวทั้งหมด (บาท)</label><input id="dy-rrev" type="number" inputmode="numeric" min="0" step="1" value="'+esc(f.rrev)+'" style="text-align:right;font-size:18px"><div class="calc2" id="dy-calcR"></div></div>'+
     '<div class="grp">🌙 ค้างคืน <span class="tot" id="dy-totN">รวม '+t.n+' ห้อง</span></div>'+
@@ -791,8 +792,8 @@ function vDaily(){
   return h;
 }
 async function loadDy(){if(S.dyloading)return;S.dyloading=true;try{const r=await call('daily',{date:S.dydate});S.Dy=r;const e=r.entry;
-  const z=r.channels.map(()=>0),zt=r.types.map(()=>0);S.dyf=e?{chR:e.chR.slice(),chN:e.chN.slice(),tR:e.tR.slice(),tN:e.tN.slice(),rrev:e.rrev,nrev:e.nrev,note:e.note,rrevEdited:true,nrevEdited:true}
-    :{chR:z.slice(),chN:z.slice(),tR:zt.slice(),tN:zt.slice(),rrev:0,nrev:0,note:'',rrevEdited:false,nrevEdited:false};if(S.tab==='daily'){render(true);dyRefreshTotals()}}
+  const z=r.channels.map(()=>0),zt=r.types.map(()=>0);S.dyf=e?{chR:e.chR.slice(),chN:e.chN.slice(),tR:e.tR.slice(),tN:e.tN.slice(),tX:(e.tX||zt).slice(),rrev:e.rrev,nrev:e.nrev,note:e.note,rrevEdited:true,nrevEdited:true}
+    :{chR:z.slice(),chN:z.slice(),tR:zt.slice(),tN:zt.slice(),tX:zt.slice(),rrev:0,nrev:0,note:'',rrevEdited:false,nrevEdited:false};if(S.tab==='daily'){render(true);dyRefreshTotals()}}
   catch(e){if(e.message)toast(e.message)}finally{S.dyloading=false}}
 
 /* ---------- OCC (เฉพาะผู้บริหาร) ---------- */
@@ -814,8 +815,8 @@ function vOcc(){
     h+=row(avg,'ค่าเฉลี่ย ('+have.length+' เดือนที่ครบ)','avg')}
   h+='</tbody></table></div><p class="small muted" style="margin:8px 0 0">คิดแบบเดียวกับไฟล์ occ_hotel (round2): '+O.rooms+' ห้อง · ชั่วคราว '+O.roundsPerRoom+' รอบต่อห้องต่อวัน · แตะเดือนเพื่อดูรายวัน</p></section>';
   if(sel&&sel.source==='daily'&&sel.tN){
-    h+='<section class="panel"><h2>แยกตามประเภทห้อง '+TH_FULL[sel.m-1]+'</h2><div style="overflow-x:auto"><table class="otable"><thead><tr><th>ประเภท</th><th>ห้อง</th><th>ชค. รอบ</th><th>OCC% รอบ</th><th>ค้างคืน</th><th>OCC% คืน</th></tr></thead><tbody>'+
-      O.types.map((t,k)=>{const sR=t.count*O.roundsPerRoom*sel.days,sN=t.count*sel.days;return '<tr><td>'+esc(t.type)+'</td><td>'+t.count+'</td><td>'+nf(sel.tR[k])+'</td><td>'+(sR?Math.round(sel.tR[k]/sR*1000)/10:0)+'%</td><td>'+nf(sel.tN[k])+'</td><td>'+(sN?Math.round(sel.tN[k]/sN*1000)/10:0)+'%</td></tr>'}).join('')+
+    h+='<section class="panel"><h2>แยกตามประเภทห้อง '+TH_FULL[sel.m-1]+'</h2><div style="overflow-x:auto"><table class="otable"><thead><tr><th>ประเภท</th><th>ห้อง</th><th>ชค. รอบ</th><th>OCC% รอบ</th><th>ต่อเวลา (ชม.)</th><th>ค้างคืน</th><th>OCC% คืน</th></tr></thead><tbody>'+
+      O.types.map((t,k)=>{const sR=t.count*O.roundsPerRoom*sel.days,sN=t.count*sel.days;return '<tr><td>'+esc(t.type)+'</td><td>'+t.count+'</td><td>'+nf(sel.tR[k])+'</td><td>'+(sR?Math.round(sel.tR[k]/sR*1000)/10:0)+'%</td><td>'+nf((sel.tX||[])[k])+'</td><td>'+nf(sel.tN[k])+'</td><td>'+(sN?Math.round(sel.tN[k]/sN*1000)/10:0)+'%</td></tr>'}).join('')+
       '</tbody></table></div></section>'}
   if(sel&&sel.source==='daily'&&sel.chN){const tn=sel.nights||1,tr=sel.rounds||1;
     h+='<section class="panel"><h2>ช่องทางการขาย '+TH_FULL[sel.m-1]+'</h2><div style="overflow-x:auto"><table class="otable"><thead><tr><th>ช่องทาง</th><th>ชั่วคราว (รอบ)</th><th>%</th><th>ค้างคืน (ห้อง)</th><th>%</th></tr></thead><tbody>'+
@@ -867,7 +868,7 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-ta
 
 view.addEventListener('input',e=>{const t=e.target;
   if(S.dyf&&/^dy-(rrev|nrev|note)$/.test(t.id)){const k=t.id.slice(3);S.dyf[k]=t.value;if(k!=='note')S.dyf[k+'Edited']=true;dyRefreshTotals();return}
-  const cm=/^dy-(chR|chN|tR|tN)-(\d+)$/.exec(t.id);if(S.dyf&&cm){S.dyf[cm[1]][+cm[2]]=t.value===''?'':Math.max(0,Math.round(+t.value)||0);t.closest('.chcell').classList.toggle('on',Number(t.value)>0);dyRefreshTotals();return}
+  const cm=/^dy-(chR|chN|tR|tN|tX)-(\d+)$/.exec(t.id);if(S.dyf&&cm){S.dyf[cm[1]][+cm[2]]=t.value===''?'':Math.max(0,Math.round(+t.value)||0);t.closest('.chcell').classList.toggle('on',Number(t.value)>0);dyRefreshTotals();return}
   if(S.bform&&['f-guest','f-phone','f-ref','f-note'].indexOf(t.id)>=0){S.bform[t.id.slice(2)]=t.value;if(t.id==='f-guest'){const sv=$('#b-save'),mi=formMissing();if(sv)sv.disabled=mi.length>0;const g=sv&&sv.previousElementSibling&&sv.previousElementSibling.previousElementSibling;if(g)g.textContent=mi.length?'ยังขาด: '+mi.join(', '):''}return}
   if(t.id==='f-q'){S.q=t.value;const ql=S.q.trim().toLowerCase();view.querySelectorAll('#ilist .item').forEach(el=>el.hidden=!!ql&&!el.dataset.name.includes(ql));return}
   if(t.dataset.c){S.dirty=true;const v=num(t.value);const cell=view.querySelector('[data-d="'+t.dataset.c+'"]');const d=v==null?null:v-Number(t.dataset.exp);
@@ -899,7 +900,7 @@ view.addEventListener('click',async e=>{
     if(x.n>S.Dy.rooms){toast('ค้างคืนรวมเกิน '+S.Dy.rooms+' ห้อง');return}
     if(x.cr!==x.r){toast('ชั่วคราว: แยกช่องทาง '+x.cr+' รอบ ยังไม่ตรงกับแยกประเภท '+x.r+' รอบ');return}
     if(x.cn!==x.n){toast('ค้างคืน: แยกช่องทาง '+x.cn+' ห้อง ยังไม่ตรงกับแยกประเภท '+x.n+' ห้อง');return}
-    b.disabled=true;try{const r=await call('saveDaily',{d:{date:S.Dy.date,chR:f.chR.map(v=>+v||0),tR:f.tR.map(v=>+v||0),rrev:+f.rrev,chN:f.chN.map(v=>+v||0),tN:f.tN.map(v=>+v||0),nrev:+f.nrev,note:f.note||''}});S.Dy=r;const e=r.entry;S.dyf={chR:e.chR.slice(),chN:e.chN.slice(),tR:e.tR.slice(),tN:e.tN.slice(),rrev:e.rrev,nrev:e.nrev,note:e.note,rrevEdited:true,nrevEdited:true};S.O=null;toast('ส่งสรุป '+dLong(r.date)+' แล้ว');render(true)}
+    b.disabled=true;try{const r=await call('saveDaily',{d:{date:S.Dy.date,chR:f.chR.map(v=>+v||0),tR:f.tR.map(v=>+v||0),tX:f.tX.map(v=>+v||0),rrev:+f.rrev,chN:f.chN.map(v=>+v||0),tN:f.tN.map(v=>+v||0),nrev:+f.nrev,note:f.note||''}});S.Dy=r;const e=r.entry;S.dyf={chR:e.chR.slice(),chN:e.chN.slice(),tR:e.tR.slice(),tN:e.tN.slice(),tX:e.tX.slice(),rrev:e.rrev,nrev:e.nrev,note:e.note,rrevEdited:true,nrevEdited:true};S.O=null;toast('ส่งสรุป '+dLong(r.date)+' แล้ว');render(true)}
     catch(err){toast(err.message);b.disabled=false}return}
   if(b.dataset.oyear){S.oyear=+b.dataset.oyear;S.omonth=S.oyear+localToday().slice(4,7);loadO();return}
   if(b.dataset.ashift){S.ashift=b.dataset.ashift;render(true);return}
