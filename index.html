@@ -261,6 +261,8 @@ details.more .bform{margin-top:10px}
 .mnav{display:flex;align-items:center;gap:6px}.mnav button{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:18px}
 .cashf{display:grid;grid-template-columns:1.3fr 1fr 1.3fr;gap:8px;max-width:560px}.cashf input{width:100%;min-height:44px;border-radius:10px}
 @media (max-width:420px){.cashf{grid-template-columns:1fr 1fr}.cashf .amt{grid-column:1/-1}}
+.pbar{height:6px;border-radius:3px;background:var(--sunk);margin:2px 0;overflow:hidden}.pbar i{display:block;height:100%;background:var(--ok);border-radius:3px}.pbar.e i{background:var(--accent)}
+.pkey{display:inline-block;width:12px;height:6px;border-radius:3px;background:var(--ok);margin:0 2px 1px 6px}.pkey.e{background:var(--accent)}
 .dysum{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:12px 0}.dysum b{font-size:18px}
 .otable{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap;width:100%}
 .otable th{font-size:11px;color:var(--muted);font-weight:500;text-align:right;padding:6px 6px;border-bottom:1px solid var(--line)}
@@ -316,6 +318,7 @@ details.more .bform{margin-top:10px}
         <button data-tab="daily">สรุปวัน</button>
         <button data-tab="expense">ค่าใช้จ่าย</button>
         <button data-tab="occ" data-exec>OCC</button>
+        <button data-tab="pnl" data-exec>กำไร-ขาดทุน</button>
         <button data-tab="record">รับเข้า / เบิกออก</button>
         <button data-tab="count">นับสต๊อก</button>
         <button data-tab="report">ตารางประจำเดือน</button>
@@ -363,7 +366,7 @@ const S={token:store.get('tw_token'),D:null,tab:'calendar',emonth:localToday().s
   B:null,bdate:localToday(),bform:null,bloading:false,bbusy:null,
   C:null,cmonth:localToday().slice(0,7),csel:localToday(),cloading:false,
   A:null,adate:localToday(),aphotos:{},clocking:null,clockRes:null,
-  Dy:null,dydate:localToday(),dyf:null,eops:[],O:null,oyear:+localToday().slice(0,4),omonth:localToday().slice(0,7)};
+  Dy:null,dydate:localToday(),dyf:null,eops:[],P:null,pyear:+localToday().slice(0,4),O:null,oyear:+localToday().slice(0,4),omonth:localToday().slice(0,7)};
 
 let toastT;
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3000)}
@@ -398,7 +401,7 @@ function loginStep(){const n=store.get('tw_lname'),L=loginNames();
   if(pick)drawNames();else{$('#lwho').innerHTML='สวัสดี <b>'+esc(n)+'</b> · <button class="linkbtn" data-lchange>ไม่ใช่ฉัน</button>';drawDots()}}
 async function refreshNames(){try{const r=await call('names',{});store.set('tw_names',JSON.stringify(r));if(!$('#login').hidden)loginStep()}catch(e){if(!loginNames()){store.set('tw_lname',null);$('#lstep1').hidden=true;$('#lstep2').style.display='contents';$('#lwho').textContent=''}}}
 function showLogin(msg){
-  S.token=null;store.set('tw_token',null);S.D=null;S.C=null;S.B=null;S.E=null;S.Eraw=null;S.Eok=null;S.eops=[];S.ef=null;S.O=null;S.Ook=null;S.Dy=null;S.Dyok=null;S.A=null;S.pin='';cache.clear();
+  S.token=null;store.set('tw_token',null);S.D=null;S.C=null;S.B=null;S.P=null;S.Pok=null;S.E=null;S.Eraw=null;S.Eok=null;S.eops=[];S.ef=null;S.O=null;S.Ook=null;S.Dy=null;S.Dyok=null;S.A=null;S.pin='';cache.clear();
   $('#app').hidden=true;$('#login').hidden=false;$('#lerr').textContent=msg||'';loginStep();refreshNames();
 }
 $('#login').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -908,6 +911,38 @@ view.addEventListener('click',async e=>{if(S.tab!=='expense'||!S.E)return;
     b.disabled=true;try{eFresh(await call('saveCash',{c:{date:$('#ec-date').value,time:$('#ec-time').value,amount:a},month:S.emonth}));toast('บันทึกรับเงินสำรอง '+nf(a)+' บาท แล้ว');render(true)}catch(err){toast(err.message);b.disabled=false}return}
 });
 
+/* ---------- กำไร-ขาดทุน (เฉพาะผู้บริหาร) ---------- */
+const TH_SHORT=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+async function loadP(quiet){const y=S.pyear;if(S.ploading===y)return;S.ploading=y;
+  try{const r=await call('pnl',{year:y},quiet);cache.set('pnl_'+r.year,r);if(r.year!==S.pyear)return;S.P=r;S.Pok=r.year;if(S.tab==='pnl')render(true)}
+  catch(e){if(e.message&&!quiet)toast(e.message)}finally{if(S.ploading===y)S.ploading=null}}
+function vPnl(){
+  const P=S.P;if(!P||P.year!==S.pyear)return '<div class="panel empty">กำลังโหลด…</div>';
+  const T=P.total,pc=v=>'<b style="color:'+(v<0?'var(--out)':'var(--ok)')+'">'+nf(v)+'</b>';
+  let h='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">กำไร-ขาดทุน สาขาท่าเรือ '+P.years.map(y=>'<button class="opt" data-pyear="'+y+'" aria-pressed="'+(y===P.year)+'">'+(y+543)+'</button>').join('')+
+    ' <span class="small muted" style="font-weight:400">เห็นเฉพาะผู้บริหาร</span></h2>';
+  if(T.months){
+    h+='<div class="kpis"><div class="kpi"><b>'+nf(T.rev)+'</b><span>รายได้ห้องพัก (บาท)</span></div><div class="kpi"><b>'+nf(T.exp)+'</b><span>ค่าใช้จ่าย</span></div>'+
+      '<div class="kpi">'+pc(T.profit)+'<span>กำไร</span></div><div class="kpi"><b>'+T.margin+'%</b><span>อัตรากำไร</span></div><div class="kpi">'+pc(T.avg)+'<span>กำไรเฉลี่ย/เดือน</span></div></div>'+
+      '<p class="small muted" style="margin:6px 0 0">รวม '+T.months+' เดือนที่มีทั้งรายได้และค่าใช้จ่าย</p>';
+  }else h+='<p class="small muted">ปีนี้ยังไม่มีเดือนที่มีทั้งรายได้และค่าใช้จ่าย</p>';
+  const mx=Math.max(1,...P.months.map(m=>Math.max(m.rev,m.exp)));
+  h+='<div style="overflow-x:auto;margin-top:10px"><table class="otable pnl"><thead><tr><th>เดือน</th><th>รายได้</th><th>ค่าใช้จ่าย</th><th>กำไร</th><th>%</th><th style="min-width:110px">รายได้ / ค่าใช้จ่าย</th></tr></thead><tbody>'+
+    P.months.map(m=>{const lab=TH_SHORT[m.m-1];
+      if(!m.hasRev&&!m.hasExp)return '<tr><td>'+lab+'</td><td colspan="5" style="text-align:center;color:var(--muted)">—</td></tr>';
+      const note=!m.hasRev?'ยังไม่มีรายได้':!m.hasExp?'ยังไม่มีค่าใช้จ่าย':(!m.revFull?'สรุปวันยังไม่ครบเดือน':'');
+      return '<tr><td>'+lab+'</td><td>'+(m.hasRev?nf(m.rev):'—')+'</td><td>'+(m.hasExp?nf(m.exp):'—')+'</td><td>'+(m.hasRev&&m.hasExp?pc(m.profit):'<span class="muted small">'+note+'</span>')+'</td><td>'+(m.hasRev&&m.hasExp?m.margin+'%':'')+'</td>'+
+        '<td><div class="pbar"><i style="width:'+Math.round(m.rev/mx*100)+'%"></i></div><div class="pbar e"><i style="width:'+Math.round(m.exp/mx*100)+'%"></i></div>'+(note&&m.hasRev&&m.hasExp?'<span class="muted small">'+note+'</span>':'')+'</td></tr>'}).join('')+
+    (T.months?'<tr class="avg"><td>รวม</td><td>'+nf(T.rev)+'</td><td>'+nf(T.exp)+'</td><td>'+pc(T.profit)+'</td><td>'+T.margin+'%</td><td></td></tr>':'')+'</tbody></table></div>'+
+    '<p class="small muted" style="margin:6px 0 0"><span class="pkey"></span> รายได้ <span class="pkey e"></span> ค่าใช้จ่าย</p></section>';
+  if(P.byCat.length){const cx=P.byCat[0].amount||1;
+    h+='<section class="panel"><h2>ค่าใช้จ่ายตามหมวด ('+T.months+' เดือน)</h2><div style="overflow-x:auto"><table class="otable"><thead><tr><th>หมวด</th><th>จำนวนเงิน</th><th>% ของค่าใช้จ่าย</th><th>% ของรายได้</th><th style="width:28%"></th></tr></thead><tbody>'+
+      P.byCat.map(c=>'<tr><td>'+esc(c.cat)+'</td><td>'+nf(c.amount)+'</td><td>'+c.ofExp+'%</td><td>'+c.ofRev+'%</td><td><div class="catbar" style="width:'+Math.round(c.amount/cx*100)+'%"></div></td></tr>').join('')+
+      '</tbody></table></div></section>';}
+  h+='<section class="panel"><p class="small muted" style="margin:0">รายได้ = รายได้ห้องพัก (ชั่วคราว + ค้างคืน) จากสรุปวันหรือยอด OCC ย้อนหลัง ยังไม่รวมรายได้ร้านค้า และยังไม่หักค่าคอมมิชชัน Agoda · ค่าใช้จ่าย = ทุกรายการในแท็บค่าใช้จ่าย (เงินสำรอง + บอสจ่าย)</p></section>';
+  return h}
+view.addEventListener('click',e=>{if(S.tab!=='pnl')return;const b=e.target.closest('[data-pyear]');if(!b)return;S.pyear=+b.dataset.pyear;render(true)});
+
 /* ---------- OCC (เฉพาะผู้บริหาร) ---------- */
 function vOcc(){
   const O=S.O;if(!O)return '<div class="panel empty">กำลังโหลด…</div>';
@@ -951,20 +986,21 @@ function render(force){
   $('#me-name').textContent=S.D.me.name+' · '+(S.D.me.title||S.D.me.role);
   document.querySelectorAll('[data-admin]').forEach(b=>b.hidden=!isAdmin());
   document.querySelectorAll('[data-exec]').forEach(b=>b.hidden=lv()<3);
-  if(S.tab==='occ'&&lv()<3)S.tab='calendar';
+  if((S.tab==='occ'||S.tab==='pnl')&&lv()<3)S.tab='calendar';
   if(!isAdmin()&&(S.tab==='settings'||S.tab==='users'))S.tab='record';
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.tab)));
   if(!force&&(S.dirty||(document.activeElement&&view.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')))return;
   const sy=window.scrollY;
-  document.querySelector('.month').hidden=['booking','calendar','att','daily','occ','expense'].indexOf(S.tab)>=0;
+  document.querySelector('.month').hidden=['booking','calendar','att','daily','occ','expense','pnl'].indexOf(S.tab)>=0;
   if(S.tab==='daily'&&S.Dyok!==S.dydate)loadDy();
+  if(S.tab==='pnl'&&S.Pok!==S.pyear){if(!S.P||S.P.year!==S.pyear){const c=cache.get('pnl_'+S.pyear);if(c)S.P=c}loadP()}
   if(S.tab==='expense'&&S.Eok!==S.emonth){if(!S.E||S.E.month!==S.emonth){const c=cache.get('exp_'+S.emonth);S.E=c?ePend(c):null;if(c)S.Eraw=c}loadE()}
   if(S.tab==='occ'&&S.Ook!==S.oyear+'_'+S.omonth){if(!S.O||S.O.year!==S.oyear||S.O.month!==S.omonth){const c=cache.get('occ_'+S.oyear+'_'+S.omonth);if(c)S.O=c}loadO()}
   if(S.tab==='att'&&(!S.A||S.A.date!==S.adate))loadA();
   if(S.tab==='booking'&&!S.B&&!S.bloading){const c=cache.get('bk_'+S.bdate);if(c&&!S.pendingOpen)S.B=c;S.bloading=true;loadB().finally(()=>S.bloading=false)}
   if(S.tab==='calendar'&&(!S.C||S.C.month!==S.cmonth)){const c=cache.get('cal_'+S.cmonth);if(c)S.C=c;if(!cInflight[S.cmonth])loadC()}
   if(S.tab==='daily')setTimeout(()=>{if(S.dyf&&S.Dy)dyRefreshTotals()},0);
-  view.innerHTML=S.tab==='expense'?vExp():S.tab==='daily'?vDaily():S.tab==='occ'?vOcc():S.tab==='att'?vAtt():S.tab==='calendar'?vCalendar():S.tab==='booking'?vBooking():S.tab==='count'?vCount():S.tab==='report'?vReport():S.tab==='settings'?vSettings():S.tab==='users'?vUsers():vRecord();
+  view.innerHTML=S.tab==='pnl'?vPnl():S.tab==='expense'?vExp():S.tab==='daily'?vDaily():S.tab==='occ'?vOcc():S.tab==='att'?vAtt():S.tab==='calendar'?vCalendar():S.tab==='booking'?vBooking():S.tab==='count'?vCount():S.tab==='report'?vReport():S.tab==='settings'?vSettings():S.tab==='users'?vUsers():vRecord();
   window.scrollTo(0,sy);
   const q=$('#f-qty');if(q)q.focus({preventScroll:true});
 }
@@ -1084,7 +1120,7 @@ setInterval(()=>{if(S.D&&document.visibilityState==='visible'&&!S.dirty&&S.busy=
   if(S.tab==='booking'){if(!S.bform)call('bookings',{date:S.bdate}).then(r=>{S.B=r;if(!S.bform)render()}).catch(()=>{});return}
   if(S.tab==='calendar'){call('calendar',{cal:S.cmonth}).then(r=>{if(r.month===S.cmonth){S.C=r;render()}}).catch(()=>{});return}
   call('state',{}).then(d=>{S.D=d;render()}).catch(()=>{})}},60000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.D&&!S.dirty){if(S.tab==='booking'){if(!S.bform)loadB()}else if(S.tab==='calendar')loadC();else if(S.tab==='expense')loadE(true);else if(S.tab==='daily'){if(!typing())loadDy(true)}else if(S.tab==='occ')loadO(true);else load()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.D&&!S.dirty){if(S.tab==='booking'){if(!S.bform)loadB()}else if(S.tab==='calendar')loadC();else if(S.tab==='expense')loadE(true);else if(S.tab==='daily'){if(!typing())loadDy(true)}else if(S.tab==='occ')loadO(true);else if(S.tab==='pnl')loadP(true);else load()}});
 
 function start(){$('#app').hidden=false;
   const cs=cache.get('st_'+S.month),cc=cache.get('cal_'+S.cmonth);if(cc)S.C=cc;if(cs){S.D=cs;render(true)}
@@ -1093,7 +1129,7 @@ function start(){$('#app').hidden=false;
   setTimeout(prefetchTabs,3000)}
 function prefetchTabs(){   // โหลดแท็บอื่นรอไว้เบื้องหลัง กดแท็บแล้วขึ้นทันที
   if(!S.token)return;if(!S.D){setTimeout(prefetchTabs,1500);return}
-  const q=[()=>{if(S.Eok!==S.emonth)return loadE(true)},()=>{if(S.Dyok!==S.dydate)return loadDy(true)},()=>{if(lv()>=3&&S.Ook!==S.oyear+'_'+S.omonth)return loadO(true)}];
+  const q=[()=>{if(S.Eok!==S.emonth)return loadE(true)},()=>{if(S.Dyok!==S.dydate)return loadDy(true)},()=>{if(lv()>=3&&S.Ook!==S.oyear+'_'+S.omonth)return loadO(true)},()=>{if(lv()>=3&&S.Pok!==S.pyear)return loadP(true)}];
   (async()=>{for(const f of q){try{await f()}catch(e){}await new Promise(r=>setTimeout(r,600))}})()}
 if(S.token)start();else showLogin('');
 /* ---------- หิมะช่วงคริสต์มาส (20 พ.ย. – 6 ม.ค.) ---------- */
