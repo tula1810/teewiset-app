@@ -224,6 +224,17 @@ details.more .bform{margin-top:10px}
 .attrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .attrow:first-of-type{border-top:0}.attrow .t{font-weight:600;font-variant-numeric:tabular-nums;min-width:44px}
 .attrow img{width:96px;border-radius:8px;display:block}
+.bdrow{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;padding:9px 12px;border-radius:10px;margin:5px 0;background:var(--sunk);font-size:14px}
+.bdrow small{color:var(--muted);font-size:12px}.bdst{margin-left:auto;font-size:13px;text-align:right}
+.bdrow.absent,.bdrow.noout{background:color-mix(in srgb,var(--out) 13%,var(--surface));color:var(--out);font-weight:600}
+.bdrow.leave{background:color-mix(in srgb,var(--tmp) 13%,var(--surface))}.bdrow.leave .bdst{color:var(--tmp)}
+.bdrow.ok .bdst{color:var(--ok)}.bdrow.working .bdst{color:var(--clean)}.bdrow.wait .bdst{color:var(--muted)}
+.bdrow .bdact{display:flex;gap:6px;flex-wrap:wrap;width:100%;justify-content:flex-end}.bdrow .bdact .btn{min-height:34px;font-size:13px}
+.bdrow img{width:100%;max-width:340px;border-radius:8px}
+.bdwarn{color:var(--out);font-weight:700;margin:0 0 6px}
+.lvform{display:grid;gap:10px;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;max-width:520px}
+.lvform label{font-size:13px;color:var(--muted)}.lvform input[type=text],.lvform input[type=date]{width:100%;min-height:44px;border-radius:10px}
+.lvform img{max-width:180px;border-radius:8px}
 .pdpa{font-size:12px;color:var(--muted);max-width:420px}
 /* สรุปวัน + OCC */
 .dyf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:520px}
@@ -276,6 +287,7 @@ details.more .bform{margin-top:10px}
 <body>
 <div id="busy" hidden></div>
 <input type="file" id="att-cam" accept="image/*" capture="user" hidden>
+<input type="file" id="lv-cam" accept="image/*" hidden>
 
 <section id="login" class="login" hidden>
   <div class="lcard">
@@ -366,7 +378,7 @@ const S={token:store.get('tw_token'),D:null,tab:'calendar',emonth:localToday().s
   B:null,bdate:localToday(),bform:null,bloading:false,bbusy:null,
   C:null,cmonth:localToday().slice(0,7),csel:localToday(),cloading:false,
   A:null,adate:localToday(),aphotos:{},clocking:null,clockRes:null,
-  Dy:null,dydate:localToday(),dyf:null,eops:[],P:null,pyear:+localToday().slice(0,4),O:null,oyear:+localToday().slice(0,4),omonth:localToday().slice(0,7)};
+  Dy:null,dydate:localToday(),dyf:null,eops:[],lf:null,lvphotos:{},P:null,pyear:+localToday().slice(0,4),O:null,oyear:+localToday().slice(0,4),omonth:localToday().slice(0,7)};
 
 let toastT;
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3000)}
@@ -401,7 +413,7 @@ function loginStep(){const n=store.get('tw_lname'),L=loginNames();
   if(pick)drawNames();else{$('#lwho').innerHTML='สวัสดี <b>'+esc(n)+'</b> · <button class="linkbtn" data-lchange>ไม่ใช่ฉัน</button>';drawDots()}}
 async function refreshNames(){try{const r=await call('names',{});store.set('tw_names',JSON.stringify(r));if(!$('#login').hidden)loginStep()}catch(e){if(!loginNames()){store.set('tw_lname',null);$('#lstep1').hidden=true;$('#lstep2').style.display='contents';$('#lwho').textContent=''}}}
 function showLogin(msg){
-  S.token=null;store.set('tw_token',null);S.D=null;S.C=null;S.B=null;S.P=null;S.Pok=null;S.E=null;S.Eraw=null;S.Eok=null;S.eops=[];S.ef=null;S.O=null;S.Ook=null;S.Dy=null;S.Dyok=null;S.A=null;S.pin='';cache.clear();
+  S.token=null;store.set('tw_token',null);S.D=null;S.C=null;S.B=null;S.lf=null;S.lvphotos={};S.aphotos={};S.P=null;S.Pok=null;S.E=null;S.Eraw=null;S.Eok=null;S.eops=[];S.ef=null;S.O=null;S.Ook=null;S.Dy=null;S.Dyok=null;S.A=null;S.pin='';cache.clear();
   $('#app').hidden=true;$('#login').hidden=false;$('#lerr').textContent=msg||'';loginStep();refreshNames();
 }
 $('#login').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -744,6 +756,7 @@ function vAtt(){
   const R=S.clockRes;
   if(R)h+='<div class="clockres"><b>✓ บันทึกเวลา'+esc(R.kind)+' '+esc(R.time.slice(0,5))+'</b> · '+esc(R.shift)+'<br>'+attPill(R.status)+' '+attPlace(R)+'</div>';
   h+='<p class="pdpa">กดแล้วจะถ่ายรูปตัวเอง 1 รูปและจับตำแหน่ง GPS ของโทรศัพท์ ใช้ตรวจสอบเวลาทำงานเท่านั้น เวลาที่บันทึกเป็นเวลาของระบบ รูปเก็บไว้ 90 วัน · กะเช้า 08:00–18:00 · กะเย็น 18:00–08:00 · ต้องอยู่ห่างโรงแรมไม่เกิน '+A.hotel.radius+' ม.</p></div></section>';
+  h+=vBoard(A);
   h+='<section class="panel"><h2>ประวัติของฉัน</h2>'+(A.mine.length?A.mine.map(r=>'<div class="attrow"><span class="t">'+esc(r.time.slice(0,5))+'</span><span>'+dShort(r.date)+' · '+esc(r.kind)+' · '+esc(r.shift)+'</span>'+attPill(r.status)+attPlace(r)+'</div>').join(''):'<div class="empty small">ยังไม่มีการลงเวลา</div>')+'</section>';
   if(A.all){
     h+='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">เข้า-ออกงานทุกคน <button class="btn" data-attday="-1" aria-label="วันก่อน">‹</button><span>'+(A.date===A.today?'วันนี้':dLong(A.date))+'</span><button class="btn" data-attday="1" aria-label="วันถัดไป">›</button>'+(A.date!==A.today?'<button class="btn" data-attday="0">วันนี้</button>':'')+'</h2>';
@@ -752,6 +765,46 @@ function vAtt(){
   }
   return h;
 }
+function vBoard(A){
+  const B=A.board||[],bad=B.filter(x=>x.s==='absent'||x.s==='noout'),me=A.me.name,L=S.lf;
+  let h='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">สถานะเข้า-ออกงาน <button class="btn" data-attday="-1" aria-label="วันก่อน">‹</button><span>'+(A.date===A.today?'วันนี้':dLong(A.date))+'</span><button class="btn" data-attday="1" aria-label="วันถัดไป"'+(A.date>=A.today?' disabled':'')+'>›</button></h2>';
+  if(bad.length)h+='<p class="bdwarn">⚠ '+bad.map(x=>esc(x.name)).join(', ')+' '+(A.date===A.today?'ยังไม่ได้ลงเวลา':'ไม่ได้ลงเวลา')+'</p>';
+  h+=B.length?B.map(x=>{let act='';const lvx=x.leave;
+    if(lvx){if(lv()>=2&&lvx.status==='รอตรวจ'&&(x.name!==me||lv()>=3))act+='<button class="btn ok" data-lvok="'+esc(lvx.id)+'">อนุมัติ</button><button class="btn" data-lvno="'+esc(lvx.id)+'">ไม่อนุมัติ</button>';
+      if(lv()>=2||x.name===me)act+=S.lvphotos[lvx.id]?'':'<button class="btn" data-lvphoto="'+esc(lvx.id)+'">ดูใบลา</button>';
+      if(x.name===me&&lvx.status==='รอตรวจ')act+='<button class="btn" data-lvcancel="'+esc(lvx.id)+'">ยกเลิกใบลา</button>'}
+    if((x.s==='absent'||x.s==='noout')&&x.name===me)act+='<button class="btn" data-lvopen="'+esc(A.date)+'">📝 แจ้งลา / วันหยุด</button>';
+    return '<div class="bdrow '+x.s+'"><b>'+esc(x.name)+'</b>'+(x.title?'<small>'+esc(x.title)+'</small>':'')+'<span class="bdst">'+esc(x.text)+(lvx&&lvx.reason?'<br><small>'+esc(lvx.reason)+(lvx.by?' · ตรวจโดย '+esc(lvx.by):'')+'</small>':'')+'</span>'+
+      (act?'<div class="bdact">'+act+'</div>':'')+(lvx&&S.lvphotos[lvx.id]?'<img src="'+esc(S.lvphotos[lvx.id])+'" alt="ใบลาของ '+esc(x.name)+'">':'')+'</div>'}).join(''):'<p class="muted small">ยังไม่มีรายชื่อพนักงาน</p>';
+  if(!L)h+='<div class="ebtns"><button class="btn" data-lvopen="'+esc(A.date)+'">📝 แจ้งลา / วันหยุด</button></div>';
+  else{h+='<div class="lvform"><b>แจ้งลา / วันหยุด</b><div><label for="lv-date">วันที่</label><input type="date" id="lv-date" value="'+esc(L.date)+'" min="'+dAdd(A.today,-30)+'" max="'+dAdd(A.today,30)+'"></div>'+
+      '<div class="toggle" style="max-width:none">'+A.leaveTypes.map(t=>'<button type="button" class="opt" data-lvtype="'+esc(t)+'" aria-pressed="'+(L.type===t)+'">'+esc(t)+'</button>').join('')+'</div>'+
+      '<div><label for="lv-reason">เหตุผล</label><input type="text" id="lv-reason" value="'+esc(L.reason||'')+'" placeholder="เช่น ไม่สบาย ไปหาหมอ"></div>'+
+      '<div><button type="button" class="btn" data-lvcam>📷 '+(L.photo?'ถ่ายใบลาใหม่':'ถ่ายรูปใบลา')+'</button> <span class="small muted">'+(L.type==='วันหยุด'?'(วันหยุดไม่ต้องแนบก็ได้)':'(ต้องแนบ เช่น ใบรับรองแพทย์)')+'</span>'+(L.photo?'<div style="margin-top:6px"><img src="'+esc(L.photo)+'" alt="รูปใบลา"></div>':'')+'</div>'+
+      '<div class="ebtns"><button type="button" class="btn ok" id="lv-save">ส่งใบลา</button><button type="button" class="btn" id="lv-close">ยกเลิก</button></div></div>'}
+  if(A.myLeaves&&A.myLeaves.length)h+='<p class="small muted" style="margin:10px 0 0">ใบลาของฉัน: '+A.myLeaves.map(l=>dShort(l.date)+' '+esc(l.type)+' ('+esc(l.status)+')').join(' · ')+'</p>';
+  return h+'</section>'}
+function shrinkDoc(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{URL.revokeObjectURL(u);let w=1000,q=.7,out='';
+    for(let k=0;k<10;k++){const sc=Math.min(1,w/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<46000)break;w=Math.round(w*.85);q=Math.max(.4,q-.06)}
+    res(out)};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('เปิดรูปไม่ได้ ลองถ่ายใหม่'))};img.src=u})}
+$('#lv-cam').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f||!S.lf)return;try{S.lf.photo=await shrinkDoc(f);render(true)}catch(err){toast(err.message)}});
+view.addEventListener('input',e=>{if(S.tab!=='att'||!S.lf)return;if(e.target.id==='lv-reason')S.lf.reason=e.target.value});
+view.addEventListener('change',e=>{if(S.tab!=='att'||!S.lf)return;if(e.target.id==='lv-date'&&e.target.value)S.lf.date=e.target.value});
+view.addEventListener('click',async e=>{if(S.tab!=='att'||!S.A)return;const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  const done=(r,msg)=>{S.A=r;S.adate=r.date;if(msg)toast(msg);render(true)};
+  if(d.lvopen!==undefined){S.lf={date:d.lvopen||S.A.date,type:'',reason:'',photo:''};render(true);return}
+  if(b.id==='lv-close'){S.lf=null;render(true);return}
+  if(d.lvtype){S.lf.type=d.lvtype;const r=$('#lv-reason');if(r)S.lf.reason=r.value;render(true);return}
+  if(d.lvcam!==undefined){const c=$('#lv-cam');c.value='';c.click();return}
+  if(b.id==='lv-save'){const L=S.lf,r=$('#lv-reason');if(r)L.reason=r.value;
+    if(!L.type){toast('เลือกประเภทการลา');return}if(L.type!=='วันหยุด'&&!L.photo){toast('ถ่ายรูปใบลาแนบด้วย');return}
+    b.disabled=true;try{const res=await call('leaveSave',{l:L});S.lf=null;done(res,'ส่งใบลาแล้ว รอ ผจก. ตรวจ')}catch(err){toast(err.message);b.disabled=false}return}
+  if(d.lvok||d.lvno){b.disabled=true;try{done(await call('leaveReview',{id:d.lvok||d.lvno,ok:!!d.lvok}),d.lvok?'อนุมัติแล้ว':'ไม่อนุมัติแล้ว')}catch(err){toast(err.message);b.disabled=false}return}
+  if(d.lvcancel){b.disabled=true;try{done(await call('leaveCancel',{id:d.lvcancel}),'ยกเลิกใบลาแล้ว')}catch(err){toast(err.message);b.disabled=false}return}
+  if(d.lvphoto){b.disabled=true;b.textContent='กำลังโหลด…';try{const r=await call('leavePhoto',{id:d.lvphoto});S.lvphotos[d.lvphoto]=r.photo;render(true)}catch(err){toast(err.message);render(true)}return}
+});
 async function loadA(){if(S.aloading)return;S.aloading=true;try{const r=await call('attendance',{att:{date:S.adate}});if(r.date===S.adate){S.A=r;if(S.tab==='att')render(true)}}catch(e){if(e.message)toast(e.message)}finally{S.aloading=false}}
 let clockKind='in',geoP=null;
 function getGeo(){return new Promise(res=>{if(!navigator.geolocation)return res(null);
