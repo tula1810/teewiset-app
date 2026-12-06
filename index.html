@@ -314,7 +314,7 @@ details.more .bform{margin-top:10px}
       <nav class="tabs" id="tabs">
         <button data-tab="calendar">ปฏิทิน</button>
         <button data-tab="booking">การจอง</button>
-        <button data-tab="att">ลงเวลา</button>
+        <button data-tab="att">เข้า-ออกงาน</button>
         <button data-tab="daily">สรุปวัน</button>
         <button data-tab="expense">ค่าใช้จ่าย</button>
         <button data-tab="occ" data-exec>OCC</button>
@@ -746,7 +746,7 @@ function vAtt(){
   h+='<p class="pdpa">กดแล้วจะถ่ายรูปตัวเอง 1 รูปและจับตำแหน่ง GPS ของโทรศัพท์ ใช้ตรวจสอบเวลาทำงานเท่านั้น เวลาที่บันทึกเป็นเวลาของระบบ รูปเก็บไว้ 90 วัน · กะเช้า 08:00–18:00 · กะเย็น 18:00–08:00 · ต้องอยู่ห่างโรงแรมไม่เกิน '+A.hotel.radius+' ม.</p></div></section>';
   h+='<section class="panel"><h2>ประวัติของฉัน</h2>'+(A.mine.length?A.mine.map(r=>'<div class="attrow"><span class="t">'+esc(r.time.slice(0,5))+'</span><span>'+dShort(r.date)+' · '+esc(r.kind)+' · '+esc(r.shift)+'</span>'+attPill(r.status)+attPlace(r)+'</div>').join(''):'<div class="empty small">ยังไม่มีการลงเวลา</div>')+'</section>';
   if(A.all){
-    h+='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">ลงเวลาทุกคน <button class="btn" data-attday="-1" aria-label="วันก่อน">‹</button><span>'+(A.date===A.today?'วันนี้':dLong(A.date))+'</span><button class="btn" data-attday="1" aria-label="วันถัดไป">›</button>'+(A.date!==A.today?'<button class="btn" data-attday="0">วันนี้</button>':'')+'</h2>';
+    h+='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">เข้า-ออกงานทุกคน <button class="btn" data-attday="-1" aria-label="วันก่อน">‹</button><span>'+(A.date===A.today?'วันนี้':dLong(A.date))+'</span><button class="btn" data-attday="1" aria-label="วันถัดไป">›</button>'+(A.date!==A.today?'<button class="btn" data-attday="0">วันนี้</button>':'')+'</h2>';
     h+=A.all.length?A.all.map(r=>'<div class="attrow"><span class="t">'+esc(r.time.slice(0,5))+'</span><b>'+esc(r.name)+'</b><span>'+esc(r.kind)+' · '+esc(r.shift)+(r.date!==A.date?' ('+dShort(r.date)+')':'')+'</span>'+attPill(r.status)+attPlace(r)+'<span style="margin-left:auto">'+attPhotoCell(r)+'</span></div>').join(''):'<div class="empty small">ไม่มีการลงเวลาในวันนี้</div>';
     h+='</section>';
   }
