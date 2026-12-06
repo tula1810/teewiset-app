@@ -52,9 +52,11 @@ nav.tabs{display:flex;gap:4px;overflow-x:auto;padding-block:0 8px}
 nav.tabs button{border:0;background:none;padding:7px 14px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:500;white-space:nowrap}
 nav.tabs button[aria-current="true"]{background:var(--accent);color:var(--accent-ink)}
 nav.tabs{align-items:center}
-nav.tabs button[data-exec]{display:flex;flex-direction:column;align-items:center;line-height:1.15;padding-block:4px}
-nav.tabs button[data-exec]::after{content:"ผู้บริหาร";font-size:10px;font-weight:600;letter-spacing:.02em;margin-top:2px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff}
+nav.tabs button[data-exec],nav.tabs button[data-admin]{display:flex;flex-direction:column;align-items:center;line-height:1.15;padding-block:4px}
+nav.tabs button[data-exec]::after,nav.tabs button[data-admin]::after{content:"ผู้บริหาร";font-size:10px;font-weight:600;letter-spacing:.02em;margin-top:2px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff}
+nav.tabs button[data-admin]::after{content:"ผจก.ขึ้นไป";background:rgba(255,214,102,.28);color:#ffe9a8}
 header.top nav.tabs button[data-exec][aria-current="true"]::after{background:var(--head1);color:#fff}
+header.top nav.tabs button[data-admin][aria-current="true"]::after{background:#b7791f;color:#fff}
 main{padding-block:16px 48px;display:flex;flex-direction:column;gap:16px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 1px 2px rgba(80,10,20,.05)}
 .panel h2{font-size:15px;margin:0 0 10px;font-weight:600;color:var(--ink)}
@@ -347,8 +349,6 @@ details.more .bform{margin-top:10px}
 </div>
 <div id="toast" hidden></div>
 
-  function runner(){var ok=function(){},fail=function(){};var o={
-    withSuccessHandler:function(f){ok=f;return o},withFailureHandler:function(f){fail=f;return o},
     api:function(token,action,p){fetch(API,{method:'POST',body:JSON.stringify({token:token,action:action,p:p})})
       .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(ok,fail)}};return o}
   window.google={script:{run:new Proxy({},{get:function(_,k){return runner()[k]}})}};
@@ -359,6 +359,8 @@ details.more .bform{margin-top:10px}
 (function(){
 const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const pad=n=>String(n).padStart(2,'0');
+<script>
+(function(){
 <script>
 (function(){
 const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
