@@ -906,7 +906,16 @@ function vExp(){
     E.byCat.map(c=>'<tr><td>'+esc(c.cat)+'</td><td>'+c.count+'</td><td>'+nf(c.amount)+'</td><td>'+(E.total?Math.round(c.amount/E.total*1000)/10:0)+'%</td><td><div class="catbar" style="width:'+Math.round(c.amount/mx*100)+'%"></div></td></tr>').join('')+
     '<tr class="avg"><td>รวม</td><td>'+E.items.length+'</td><td>'+nf(E.total)+'</td><td>100%</td><td></td></tr></tbody></table></div>':'<p class="muted small">เดือนนี้ยังไม่มีค่าใช้จ่าย</p>';
   h+='</section>';
-  h+='<section class="panel"><h2>รายการทั้งเดือน</h2><p class="small muted" style="margin:0">สีแดง = บอสจ่าย · แตะรายการเพื่อแก้หรือลบ'+(lv()<2?' (เฉพาะของตัวเองใน 7 วันล่าสุด)':'')+'</p>'+(E.items.length?eRows(E.items):'<p class="muted small">ยังไม่มีรายการ</p>')+'</section>';
+  {const by={};E.items.forEach(x=>{by[x.by]=by[x.by]||{n:0,a:0};by[x.by].n++;by[x.by].a+=x.amount});
+   const who=Object.keys(by).sort((a,b)=>by[b].n-by[a].n),f=S.eby&&by[S.eby]?S.eby:'',L=f?E.items.filter(x=>x.by===f):E.items;
+   const tot=L.reduce((a,x)=>a+x.amount,0),bs=L.filter(x=>x.pay!=='เงินสำรอง').reduce((a,x)=>a+x.amount,0);
+   h+='<section class="panel"><h2>สรุปรายการทั้งเดือน</h2>'+
+    '<div class="kpis"><div class="kpi"><b>'+L.length+'</b><span>รายการ'+(f?' ของ '+esc(f):'ที่บันทึกแล้ว')+'</span></div><div class="kpi"><b>'+nf(tot)+'</b><span>รวม (บาท)</span></div>'+
+    '<div class="kpi"><b>'+nf(tot-bs)+'</b><span>เงินสำรอง</span></div><div class="kpi"><b style="color:var(--out)">'+nf(bs)+'</b><span>บอสจ่าย</span></div></div>'+
+    (who.length?'<div class="chips" style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px"><button type="button" class="opt" data-eby="" aria-pressed="'+(!f)+'">ทุกคน ('+E.items.length+')</button>'+
+      who.map(w=>'<button type="button" class="opt" data-eby="'+esc(w)+'" aria-pressed="'+(f===w)+'">'+esc(w)+' ('+by[w].n+' · '+nf(by[w].a)+')</button>').join('')+'</div>':'')+
+    '<p class="small muted" style="margin:0">เรียงตามวันที่ · สีแดง = บอสจ่าย · แตะรายการเพื่อแก้หรือลบ'+(lv()<2?' (เฉพาะของตัวเองใน 7 วันล่าสุด)':'')+'</p>'+
+    (L.length?eRows(L):'<p class="muted small">ยังไม่มีรายการ</p>')+'</section>'}
   const now=new Date();
   h+='<section class="panel"><h2>รับเงินสำรอง '+TH_FULL[mi-1]+'</h2>'+
     (E.cash.length?E.cash.map(c=>'<div class="erow" style="cursor:default"><span class="ei"><b>'+dLong(c.date)+(c.time?' · '+esc(c.time)+' น.':'')+'</b><small>'+esc(c.by)+(c.note?' · '+esc(c.note):'')+'</small></span><span class="ea">'+nf(c.amount)+'</span>'+
@@ -941,6 +950,7 @@ view.addEventListener('click',async e=>{if(S.tab!=='expense'||!S.E)return;
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.eday){efSync();S.ef.date=b.dataset.eday;render(true);return}
   if(b.dataset.epay){efSync();S.ef.pay=b.dataset.epay;render(true);return}
+  if(b.dataset.eby!==undefined){S.eby=b.dataset.eby;render(true);return}
   if(b.dataset.emonth){S.emonth=monthAdd(S.emonth,+b.dataset.emonth);S.E=null;render(true);return}
   if(b.id==='ef-cancel'){S.ef=efNew(S.ef);S.edel=null;render(true);return}
   if(b.id==='ef-del'){const id=S.ef.id;if(S.edel!==id){S.edel=id;render(true);return}
