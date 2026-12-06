@@ -803,7 +803,7 @@ function vDaily(){
     '<div class="sub"><span>2) แยกตามช่องทาง</span><span id="dy-chkR">'+chkTxt(t.cr,t.r,'รอบ')+'</span></div>'+cells('chR',D.channels.map(esc))+
     '<div class="wide"><label for="dy-rrev">รายได้ชั่วคราวทั้งหมด (บาท)</label><input id="dy-rrev" type="number" inputmode="numeric" min="0" step="1" value="'+esc(f.rrev)+'" style="text-align:right;font-size:18px"><div class="calc2" id="dy-calcR"></div></div>'+
     '<div class="grp">🌙 ค้างคืน <span class="tot" id="dy-totN">รวม '+t.n+' ห้อง</span></div>'+
-    '<div class="sub"><span>1) แยกตามประเภทห้อง</span></div>'+cells('tN',T.map(x=>esc(x.type)+' · '+x.count+' ห้อง'))+
+    '<div class="sub"><span>1) แยกตามประเภทห้อง</span><span>ห้องเดียวขายซ้ำได้ นับทุกครั้งที่ขาย</span></div>'+cells('tN',T.map(x=>esc(x.type)+' · '+x.count+' ห้อง'))+
     '<div class="sub"><span>2) แยกตามช่องทาง</span><span id="dy-chkN">'+chkTxt(t.cn,t.n,'ห้อง')+'</span></div>'+cells('chN',D.channels.map(esc))+
     '<div class="wide"><label for="dy-nrev">รายได้ค้างคืนทั้งหมด (บาท)</label><input id="dy-nrev" type="number" inputmode="numeric" min="0" step="1" value="'+esc(f.nrev)+'" style="text-align:right;font-size:18px"><div class="calc2" id="dy-calcN"></div></div>'+
     '<div class="wide"><label for="dy-note">หมายเหตุ (ถ้ามี)</label><input id="dy-note" type="text" value="'+esc(f.note)+'" placeholder="เช่น ห้อง A3 ปิดซ่อม"></div></div>';
@@ -1048,7 +1048,6 @@ view.addEventListener('click',async e=>{
   if(b.hasAttribute('data-dysug')){const g=S.Dy.suggest;S.dyf=Object.assign({},S.dyf,{chR:g.chR.slice(),chN:g.chN.slice(),tR:g.tR.slice(),tN:g.tN.slice(),rrevEdited:false,nrevEdited:false});render(true);return}
   if(b.dataset.dyauto){S.dyf[b.dataset.dyauto==='r'?'rrevEdited':'nrevEdited']=false;dyRefreshTotals();return}
   if(b.id==='dy-save'){const f=S.dyf,x=dyTotals();if(f.rrev===''||f.nrev===''){toast('ใส่รายได้ทั้ง 2 ช่อง (ไม่มีให้ใส่ 0)');return}
-    if(x.n>S.Dy.rooms){toast('ค้างคืนรวมเกิน '+S.Dy.rooms+' ห้อง');return}
     if(x.cr!==x.r){toast('ชั่วคราว: แยกช่องทาง '+x.cr+' รอบ ยังไม่ตรงกับแยกประเภท '+x.r+' รอบ');return}
     if(x.cn!==x.n){toast('ค้างคืน: แยกช่องทาง '+x.cn+' ห้อง ยังไม่ตรงกับแยกประเภท '+x.n+' ห้อง');return}
     b.disabled=true;try{const r=await call('saveDaily',{d:{date:S.Dy.date,chR:f.chR.map(v=>+v||0),tR:f.tR.map(v=>+v||0),tX:f.tX.map(v=>+v||0),rrev:+f.rrev,chN:f.chN.map(v=>+v||0),tN:f.tN.map(v=>+v||0),nrev:+f.nrev,note:f.note||''}});S.Dy=r;const e=r.entry;S.dyf={chR:e.chR.slice(),chN:e.chN.slice(),tR:e.tR.slice(),tN:e.tN.slice(),tX:e.tX.slice(),rrev:e.rrev,nrev:e.nrev,note:e.note,rrevEdited:true,nrevEdited:true};cache.set('dy_'+r.date,r);S.Dyok=r.date;S.O=null;S.Ook=null;toast('ส่งสรุป '+dLong(r.date)+' แล้ว');render(true)}
