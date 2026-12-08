@@ -349,18 +349,18 @@ details.more .bform{margin-top:10px}
 </div>
 <div id="toast" hidden></div>
 
+<script>
+/* เชื่อมแอปกับระบบหลังบ้านเดิม (Google Apps Script) */
+(function(){
+  var API='https://script.google.com/macros/s/AKfycbxAxdKeBiUJwkN4NvWAVmXfm3QK4s27rxCyYDZXsyDCKbEY-eV4kWNYPezH11M3eL-n/exec';
+  function runner(){var ok=function(){},fail=function(){};var o={
+    withSuccessHandler:function(f){ok=f;return o},withFailureHandler:function(f){fail=f;return o},
     api:function(token,action,p){fetch(API,{method:'POST',body:JSON.stringify({token:token,action:action,p:p})})
       .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(ok,fail)}};return o}
   window.google={script:{run:new Proxy({},{get:function(_,k){return runner()[k]}})}};
   if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 })();
 </script>
-<script>
-(function(){
-const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-const pad=n=>String(n).padStart(2,'0');
-<script>
-(function(){
 <script>
 (function(){
 const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
