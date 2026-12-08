@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TEEWISET"><script id="guard">/* กันแอปค้าง: ถ้าหน้าแอปโหลดไม่สำเร็จ ล้างของเก่าในเครื่องแล้วโหลดใหม่เอง 1 ครั้ง ถ้ายังไม่ได้ให้ขึ้นปุ่มโหลดใหม่ */
 (function(){function heal(){var p=[];try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}))}catch(e){}try{if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}))}catch(e){}Promise.all(p).catch(function(){}).then(function(){location.replace(location.pathname+'?r='+Date.now())})}
-window.addEventListener('load',function(){setTimeout(function(){if(typeof S!=='undefined')return;var t=0;try{t=+sessionStorage.getItem('tw_heal')||0}catch(e){}if(Date.now()-t>60000){try{sessionStorage.setItem('tw_heal',Date.now())}catch(e){}heal();return}document.body.innerHTML='<div style="font:16px system-ui;padding:40px 24px;text-align:center"><b>แอปโหลดไม่สำเร็จ</b><p>กดปุ่มด้านล่างเพื่อโหลดใหม่</p><button id="tw-heal" style="font-size:16px;padding:12px 24px;border-radius:10px;border:0;background:#8e0f20;color:#fff">โหลดใหม่</button></div>';document.getElementById('tw-heal').onclick=heal},5000)})})();</script>
+window.addEventListener('load',function(){setTimeout(function(){if(window.__twOK)return;var t=0;try{t=+sessionStorage.getItem('tw_heal')||0}catch(e){}if(Date.now()-t>60000){try{sessionStorage.setItem('tw_heal',Date.now())}catch(e){}heal();return}document.body.innerHTML='<div style="font:16px system-ui;padding:40px 24px;text-align:center"><b>แอปโหลดไม่สำเร็จ</b><p>กดปุ่มด้านล่างเพื่อโหลดใหม่</p><button id="tw-heal" style="font-size:16px;padding:12px 24px;border-radius:10px;border:0;background:#8e0f20;color:#fff">โหลดใหม่</button></div>';document.getElementById('tw-heal').onclick=heal},5000)})})();</script>
 
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -365,6 +365,7 @@ details.more .bform{margin-top:10px}
 })();
 </script>
 <script>
+window.__twOK=1;
 (function(){
 const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const pad=n=>String(n).padStart(2,'0');
