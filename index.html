@@ -241,6 +241,14 @@ details.more .bform{margin-top:10px}
 .bdrow .bdact{display:flex;gap:6px;flex-wrap:wrap;width:100%;justify-content:flex-end}.bdrow .bdact .btn{min-height:34px;font-size:13px}
 .bdrow img{width:100%;max-width:340px;border-radius:8px}
 .bdwarn{color:var(--out);font-weight:700;margin:0 0 6px}
+.shhead{display:flex;align-items:baseline;gap:8px;text-align:left;margin:14px 0 4px;padding:8px 12px;border-radius:10px;font-weight:700;font-size:15px}
+.shhead small{display:inline;font-weight:500;opacity:.8;margin:0}
+.shhead>*{white-space:nowrap}
+.shhead .cnt{margin-left:auto;font-size:13px;font-weight:600}
+.shhead.shd{background:#fff1cc;color:#6b4700}
+.shhead.shn{background:#dfe5f7;color:#22306a}
+.shwarn{color:var(--out);font-weight:600;font-size:13px;margin:2px 2px 4px}
+@media (prefers-color-scheme:dark){.shhead.shd{background:#3d3110;color:#ffe2a0}.shhead.shn{background:#1f2747;color:#c9d4ff}}
 .lvform{display:grid;gap:10px;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;max-width:520px}
 .lvform label{font-size:13px;color:var(--muted)}.lvform input[type=text],.lvform input[type=date]{width:100%;min-height:44px;border-radius:10px}
 .lvform img{max-width:180px;border-radius:8px}
@@ -759,7 +767,7 @@ function vAtt(){
   const open=A.open,busy=!!S.clocking;
   let h='<section class="panel"><div class="clockbox"><div class="small muted">'+esc(A.me.name)+'</div>';
   if(open)h+='<div>เข้างานแล้ว <b>'+esc(open.time.slice(0,5))+'</b> · '+esc(open.shift)+' '+attPill(open.status)+'</div>';
-  if(!open){const sh=S.ashift||(new Date().getHours()>=4&&new Date().getHours()<13?'กะเช้า':'กะเย็น');S.ashift=sh;
+  if(!open){const sh=S.ashift||A.myShift||(new Date().getHours()>=4&&new Date().getHours()<13?'กะเช้า':'กะเย็น');S.ashift=sh;
     h+='<div class="toggle" style="width:100%;max-width:360px"><button class="opt'+(sh==='กะเช้า'?'':'')+'" data-ashift="กะเช้า" aria-pressed="'+(sh==='กะเช้า')+'">☀️ กะเช้า<br><small>08:00–18:00</small></button><button class="opt" data-ashift="กะเย็น" aria-pressed="'+(sh==='กะเย็น')+'">🌙 กะเย็น<br><small>18:00–08:00</small></button></div>'}
   h+='<button class="clockbtn'+(open?' out':'')+'" data-clock="'+(open?'out':'in')+'"'+(busy?' disabled':'')+'>'+(busy?esc(S.clocking):open?'📷 ลงเวลาออกงาน':'📷 ลงเวลาเข้างาน')+'</button>';
   h+='<button class="linkbtn" style="color:var(--muted)" data-clock="'+(open?'in':'out')+'"'+(busy?' disabled':'')+'>'+(open?'ลงเวลาเข้าใหม่':'ลงเวลาออก (ลืมลงเวลาเข้า)')+'</button>';
@@ -767,25 +775,34 @@ function vAtt(){
   if(R)h+='<div class="clockres"><b>✓ บันทึกเวลา'+esc(R.kind)+' '+esc(R.time.slice(0,5))+'</b> · '+esc(R.shift)+'<br>'+attPill(R.status)+' '+attPlace(R)+'</div>';
   h+='<p class="pdpa">กดแล้วจะถ่ายรูปตัวเอง 1 รูปและจับตำแหน่ง GPS ของโทรศัพท์ ใช้ตรวจสอบเวลาทำงานเท่านั้น เวลาที่บันทึกเป็นเวลาของระบบ รูปเก็บไว้ 90 วัน · กะเช้า 08:00–18:00 · กะเย็น 18:00–08:00 · ต้องอยู่ห่างโรงแรมไม่เกิน '+A.hotel.radius+' ม.</p></div></section>';
   h+=vBoard(A);
-  h+='<section class="panel"><h2>ประวัติของฉัน</h2>'+(A.mine.length?A.mine.map(r=>'<div class="attrow"><span class="t">'+esc(r.time.slice(0,5))+'</span><span>'+dShort(r.date)+' · '+esc(r.kind)+' · '+esc(r.shift)+'</span>'+attPill(r.status)+attPlace(r)+'</div>').join(''):'<div class="empty small">ยังไม่มีการลงเวลา</div>')+'</section>';
+  h+='<section class="panel"><h2>ประวัติของฉัน</h2>'+(A.mine.length?A.mine.map(r=>'<div class="attrow"><span class="t">'+esc(r.time.slice(0,5))+'</span><span>'+dShort(r.date)+' · '+esc(r.kind)+' · '+shIc(r.shift)+' '+esc(r.shift)+'</span>'+attPill(r.status)+attPlace(r)+'</div>').join(''):'<div class="empty small">ยังไม่มีการลงเวลา</div>')+'</section>';
   if(A.all){
     h+='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">เข้า-ออกงานทุกคน <button class="btn" data-attday="-1" aria-label="วันก่อน">‹</button><span>'+(A.date===A.today?'วันนี้':dLong(A.date))+'</span><button class="btn" data-attday="1" aria-label="วันถัดไป">›</button>'+(A.date!==A.today?'<button class="btn" data-attday="0">วันนี้</button>':'')+'</h2>';
-    h+=A.all.length?A.all.map(r=>'<div class="attrow"><span class="t">'+esc(r.time.slice(0,5))+'</span><b>'+esc(r.name)+'</b><span>'+esc(r.kind)+' · '+esc(r.shift)+(r.date!==A.date?' ('+dShort(r.date)+')':'')+'</span>'+attPill(r.status)+attPlace(r)+'<span style="margin-left:auto">'+attPhotoCell(r)+'</span></div>').join(''):'<div class="empty small">ไม่มีการลงเวลาในวันนี้</div>';
+    const arow=r=>'<div class="attrow"><span class="t">'+esc(r.time.slice(0,5))+'</span><b>'+esc(r.name)+'</b><span>'+esc(r.kind)+(r.date!==A.date?' ('+dShort(r.date)+')':'')+'</span>'+attPill(r.status)+attPlace(r)+'<span style="margin-left:auto">'+attPhotoCell(r)+'</span></div>';
+    if(!A.all.length)h+='<div class="empty small">ไม่มีการลงเวลาในวันนี้</div>';
+    else SHIFT_UI.forEach(([sh,cls,ic,tm])=>{const G=A.all.filter(r=>(r.shift||'กะเช้า')===sh);if(!G.length)return;
+      h+='<div class="shhead '+cls+'">'+ic+' '+sh+' <small>'+tm+'</small><span class="cnt">'+G.length+' รายการ</span></div>'+G.map(arow).join('')});
     h+='</section>';
   }
   return h;
 }
+const SHIFT_UI=[['กะเช้า','shd','☀️','08:00–18:00'],['กะเย็น','shn','🌙','18:00–08:00']];
+const shIc=sh=>sh==='กะเย็น'?'🌙':'☀️';
 function vBoard(A){
-  const B=A.board||[],bad=B.filter(x=>x.s==='absent'||x.s==='noout'),me=A.me.name,L=S.lf;
+  const B=A.board||[],me=A.me.name,L=S.lf;
   let h='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">สถานะเข้า-ออกงาน <button class="btn" data-attday="-1" aria-label="วันก่อน">‹</button><span>'+(A.date===A.today?'วันนี้':dLong(A.date))+'</span><button class="btn" data-attday="1" aria-label="วันถัดไป"'+(A.date>=A.today?' disabled':'')+'>›</button></h2>';
-  if(bad.length)h+='<p class="bdwarn">⚠ '+bad.map(x=>esc(x.name)).join(', ')+' '+(A.date===A.today?'ยังไม่ได้ลงเวลา':'ไม่ได้ลงเวลา')+'</p>';
-  h+=B.length?B.map(x=>{let act='';const lvx=x.leave;
+  const row=x=>{let act='';const lvx=x.leave;
     if(lvx){if(lv()>=2&&lvx.status==='รอตรวจ'&&(x.name!==me||lv()>=3))act+='<button class="btn ok" data-lvok="'+esc(lvx.id)+'">อนุมัติ</button><button class="btn" data-lvno="'+esc(lvx.id)+'">ไม่อนุมัติ</button>';
       if(lv()>=2||x.name===me)act+=S.lvphotos[lvx.id]?'':'<button class="btn" data-lvphoto="'+esc(lvx.id)+'">ดูใบลา</button>';
       if(x.name===me&&lvx.status==='รอตรวจ')act+='<button class="btn" data-lvcancel="'+esc(lvx.id)+'">ยกเลิกใบลา</button>'}
     if((x.s==='absent'||x.s==='noout')&&x.name===me)act+='<button class="btn" data-lvopen="'+esc(A.date)+'">📝 แจ้งลา / วันหยุด</button>';
     return '<div class="bdrow '+x.s+'"><b>'+esc(x.name)+'</b>'+(x.title?'<small>'+esc(x.title)+'</small>':'')+'<span class="bdst">'+esc(x.text)+(lvx&&lvx.reason?'<br><small>'+esc(lvx.reason)+(lvx.by?' · ตรวจโดย '+esc(lvx.by):'')+'</small>':'')+'</span>'+
-      (act?'<div class="bdact">'+act+'</div>':'')+(lvx&&S.lvphotos[lvx.id]?'<img src="'+esc(S.lvphotos[lvx.id])+'" alt="ใบลาของ '+esc(x.name)+'">':'')+'</div>'}).join(''):'<p class="muted small">ยังไม่มีรายชื่อพนักงาน</p>';
+      (act?'<div class="bdact">'+act+'</div>':'')+(lvx&&S.lvphotos[lvx.id]?'<img src="'+esc(S.lvphotos[lvx.id])+'" alt="ใบลาของ '+esc(x.name)+'">':'')+'</div>'};
+  if(!B.length)h+='<p class="muted small">ยังไม่มีรายชื่อพนักงาน</p>';
+  else SHIFT_UI.forEach(([sh,cls,ic,tm])=>{const G=B.filter(x=>(x.shift||'กะเช้า')===sh);if(!G.length)return;const gb=G.filter(x=>x.s==='absent'||x.s==='noout');
+    h+='<div class="shhead '+cls+'">'+ic+' '+sh+' <small>'+tm+'</small><span class="cnt">'+G.length+' คน</span></div>';
+    if(gb.length)h+='<p class="shwarn">⚠ '+gb.map(x=>esc(x.name)).join(', ')+' '+(A.date===A.today?'ยังไม่ได้ลงเวลา':'ไม่ได้ลงเวลา')+'</p>';
+    h+=G.map(row).join('')});
   if(!L)h+='<div class="ebtns"><button class="btn" data-lvopen="'+esc(A.date)+'">📝 แจ้งลา / วันหยุด</button></div>';
   else{h+='<div class="lvform"><b>แจ้งลา / วันหยุด</b><div><label for="lv-date">วันที่</label><input type="date" id="lv-date" value="'+esc(L.date)+'" min="'+dAdd(A.today,-30)+'" max="'+dAdd(A.today,30)+'"></div>'+
       '<div class="toggle" style="max-width:none">'+A.leaveTypes.map(t=>'<button type="button" class="opt" data-lvtype="'+esc(t)+'" aria-pressed="'+(L.type===t)+'">'+esc(t)+'</button>').join('')+'</div>'+
