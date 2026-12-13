@@ -353,6 +353,7 @@ details.more .bform{margin-top:10px}
         <button data-tab="report">ตารางประจำเดือน</button>
         <button data-tab="settings" data-admin>ตั้งค่าสินค้า</button>
         <button data-tab="users" data-admin>ผู้ใช้และ PIN</button>
+        <button data-tab="ai">ผู้ช่วย AI</button>
       </nav>
     </div>
   </header>
@@ -431,7 +432,7 @@ function loginStep(){const n=store.get('tw_lname'),L=loginNames();
   if(pick)drawNames();else{$('#lwho').innerHTML='สวัสดี <b>'+esc(n)+'</b> · <button class="linkbtn" data-lchange>ไม่ใช่ฉัน</button>';drawDots()}}
 async function refreshNames(){try{const r=await call('names',{});store.set('tw_names',JSON.stringify(r));if(!$('#login').hidden)loginStep()}catch(e){if(!loginNames()){store.set('tw_lname',null);$('#lstep1').hidden=true;$('#lstep2').style.display='contents';$('#lwho').textContent=''}}}
 function showLogin(msg){
-  S.token=null;store.set('tw_token',null);S.D=null;S.C=null;S.B=null;S.lf=null;S.lvphotos={};S.aphotos={};S.P=null;S.Pok=null;S.E=null;S.Eraw=null;S.Eok=null;S.eops=[];S.ef=null;S.O=null;S.Ook=null;S.Dy=null;S.Dyok=null;S.A=null;S.pin='';cache.clear();
+  S.token=null;store.set('tw_token',null);S.D=null;S.C=null;S.B=null;S.lf=null;S.lvphotos={};S.aphotos={};S.P=null;S.Pok=null;S.E=null;S.Eraw=null;S.Eok=null;S.eops=[];S.ef=null;S.O=null;S.Ook=null;S.Dy=null;S.Dyok=null;S.A=null;S.AI=null;S.AIC=null;S.AIok=0;S.lcode=null;S.aitest='';S.pin='';cache.clear();
   $('#app').hidden=true;$('#login').hidden=false;$('#lerr').textContent=msg||'';loginStep();refreshNames();
 }
 $('#login').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -1070,6 +1071,41 @@ async function loadO(quiet){const k=S.oyear+'_'+S.omonth;if(S.oloading===k)retur
     S.O=r;S.Ook=k;S.oyear=r.year;S.omonth=r.month;if(S.tab==='occ')render(true)}
   catch(e){if(e.message&&!quiet)toast(e.message)}finally{if(S.oloading===k)S.oloading=null}}
 
+/* ---------- ผู้ช่วย AI (LINE OA) ---------- */
+async function loadAI(){try{S.AI=await call('aiMe',{},true);if(lv()>=3)S.AIC=await call('aiConfig',{},true)}catch(e){toast(e.message)}if(S.tab==='ai')render(true)}
+function vAi(){
+  const M=S.AI,C=S.AIC;let h='<section class="panel"><h2>เชื่อม LINE กับบัญชีของคุณ</h2>';
+  if(!M)return h+'<p class="muted">กำลังโหลด…</p></section>';
+  h+='<p>'+(M.linked?'✅ บัญชีของคุณผูกกับ LINE แล้ว ถามผู้ช่วย AI ใน LINE OA ได้เลย':'ยังไม่ได้ผูกบัญชี')+'</p>';
+  if(S.lcode)h+='<p style="font-size:15px">ส่งข้อความนี้ไปที่ LINE OA ภายใน 10 นาที:</p><p style="font-size:28px;font-weight:800;letter-spacing:.08em;margin:6px 0">ผูก '+esc(S.lcode)+'</p>';
+  h+='<button class="btn" data-ai="code">'+(M.linked?'ผูกเครื่องใหม่':'ขอรหัสผูกบัญชี')+'</button>';
+  if(!M.ready)h+='<p class="muted small">ผู้บริหารยังตั้งค่า LINE / AI ไม่ครบ</p>';
+  h+='<p class="muted small">AI ตอบเฉพาะพนักงานที่ผูกบัญชีแล้ว ข้อความจากแขกบอทจะไม่ตอบ · พิมพ์ "ล้าง" เพื่อเริ่มคุยใหม่</p></section>';
+  if(lv()<3)return h;
+  if(!C)return h+'<section class="panel"><p class="muted">กำลังโหลดการตั้งค่า…</p></section>';
+  h+='<section class="panel"><h2>ตั้งค่า LINE + AI <small class="muted">(ผู้บริหาร)</small></h2>'+
+    '<p>LINE Channel access token: '+(C.lineSet?'✅ ใส่แล้ว':'❌ ยังไม่ใส่')+'</p><input id="ai-line" type="password" autocomplete="off" placeholder="วางรหัสใหม่ที่นี่ (ไม่ต้องใส่ถ้าไม่เปลี่ยน)" style="width:100%">'+
+    '<p style="margin-top:10px">Claude API key: '+(C.keySet?'✅ ใส่แล้ว':'❌ ยังไม่ใส่')+'</p><input id="ai-key" type="password" autocomplete="off" placeholder="วางรหัสใหม่ที่นี่ (ไม่ต้องใส่ถ้าไม่เปลี่ยน)" style="width:100%">'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" data-ai="save">บันทึกรหัส</button><button class="btn ghost" data-ai="test">ทดสอบ AI</button></div>'+
+    (S.aitest?'<p class="small" style="white-space:pre-wrap;background:var(--sunk);padding:10px;border-radius:10px;margin-top:8px">'+esc(S.aitest)+'</p>':'')+
+    '<p style="margin-top:12px">Webhook URL (ใส่ใน LINE Developers):</p><p class="small" style="word-break:break-all;background:var(--sunk);padding:8px;border-radius:8px">'+esc(C.hook)+'</p><button class="btn ghost" data-ai="copy">คัดลอก</button>'+
+    '<p class="muted small">รหัสถูกเก็บในระบบหลังบ้าน หน้านี้ไม่แสดงรหัสกลับมา · ใช้เดือนนี้ '+C.usage.tin.toLocaleString()+' / '+C.usage.tout.toLocaleString()+' โทเคน ≈ $'+C.usage.usd+'</p></section>';
+  h+='<section class="panel"><h2>คู่มือโรงแรมให้ AI อ่าน</h2><p class="muted small">เช่น เวลาเช็คอิน/เอาท์ กฎโรงแรม เบอร์ช่าง วิธีรับแขก Agoda ราคาบริการเสริม — AI ตอบพนักงานจากข้อความนี้ + ข้อมูลจริงในระบบ (สต๊อก การจอง ห้องว่าง เข้า-ออกงาน)</p>'+
+    '<textarea id="ai-man" rows="10" style="width:100%">'+esc(C.manual)+'</textarea><button class="btn" data-ai="man">บันทึกคู่มือ</button></section>';
+  h+='<section class="panel"><h2>พนักงานที่ผูก LINE ('+C.links.length+')</h2>'+(C.links.length?C.links.map(l=>'<div class="attrow"><b>'+esc(l.name)+'</b><span class="muted small">'+esc(l.at)+'</span><button class="btn ghost" style="margin-left:auto" data-ai="unlink" data-uid="'+esc(l.uid)+'">ยกเลิก</button></div>').join(''):'<p class="muted small">ยังไม่มี</p>')+'</section>';
+  h+='<section class="panel"><h2>คำถามล่าสุด</h2>'+(C.log.length?C.log.map(x=>'<div class="attrow" style="display:block"><div class="small muted">'+esc(x.at)+' · '+esc(x.name)+'</div><div><b>ถาม:</b> '+esc(x.q)+'</div><div style="white-space:pre-wrap"><b>ตอบ:</b> '+esc(x.a)+'</div></div>').join(''):'<p class="muted small">ยังไม่มี</p>')+'</section>';
+  return h;
+}
+view.addEventListener('click',async e=>{if(S.tab!=='ai')return;const b=e.target.closest('[data-ai]');if(!b)return;const a=b.dataset.ai;
+  try{
+    if(a==='code'){const r=await call('lineCode',{});S.lcode=r.code;render(true)}
+    else if(a==='save'){const p={lineToken:$('#ai-line').value.trim(),claudeKey:$('#ai-key').value.trim()};if(!p.lineToken&&!p.claudeKey)return toast('วางรหัสก่อน');S.AIC=await call('aiSave',p);S.AI=await call('aiMe',{},true);toast('บันทึกแล้ว');render(true)}
+    else if(a==='test'){S.aitest='กำลังถาม AI…';render(true);const r=await call('aiTest',{q:'สรุปสั้น ๆ วันนี้มีแขกเข้ากี่ห้อง ห้องว่างเหลือเท่าไหร่ และของใช้อะไรใกล้หมด'});S.aitest=r.text+'\n\n('+r.tin+' / '+r.tout+' โทเคน)';S.AIC=await call('aiConfig',{},true);render(true)}
+    else if(a==='copy'){await navigator.clipboard.writeText(S.AIC.hook);toast('คัดลอกแล้ว')}
+    else if(a==='man'){S.AIC=await call('aiSave',{manual:$('#ai-man').value});toast('บันทึกคู่มือแล้ว');render(true)}
+    else if(a==='unlink'){if(!confirm('ยกเลิกการผูก LINE ของคนนี้?'))return;S.AIC=await call('aiUnlink',{uid:b.dataset.uid});render(true)}
+  }catch(err){S.aitest='';toast(err.message);render(true)}
+});
 function render(force){
   if(!S.D)return;
   $('#m-label').textContent=thM(S.month);
@@ -1081,7 +1117,7 @@ function render(force){
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.tab)));
   if(!force&&(S.dirty||(document.activeElement&&view.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')))return;
   const sy=window.scrollY;
-  document.querySelector('.month').hidden=['booking','calendar','att','daily','occ','expense','pnl'].indexOf(S.tab)>=0;
+  document.querySelector('.month').hidden=['booking','calendar','att','daily','occ','expense','pnl','ai'].indexOf(S.tab)>=0;
   if(S.tab==='daily'&&S.Dyok!==S.dydate)loadDy();
   if(S.tab==='pnl'&&S.Pok!==S.pyear){if(!S.P||S.P.year!==S.pyear){const c=cache.get('pnl_'+S.pyear);if(c)S.P=c}loadP()}
   if(S.tab==='expense'&&S.Eok!==S.emonth){if(!S.E||S.E.month!==S.emonth){const c=cache.get('exp_'+S.emonth);S.E=c?ePend(c):null;if(c)S.Eraw=c}loadE()}
@@ -1090,7 +1126,8 @@ function render(force){
   if(S.tab==='booking'&&!S.B&&!S.bloading){const c=cache.get('bk_'+S.bdate);if(c&&!S.pendingOpen)S.B=c;S.bloading=true;loadB().finally(()=>S.bloading=false)}
   if(S.tab==='calendar'&&(!S.C||S.C.month!==S.cmonth)){const c=cache.get('cal_'+S.cmonth);if(c)S.C=c;if(!cInflight[S.cmonth])loadC()}
   if(S.tab==='daily')setTimeout(()=>{if(S.dyf&&S.Dy)dyRefreshTotals()},0);
-  view.innerHTML=S.tab==='pnl'?vPnl():S.tab==='expense'?vExp():S.tab==='daily'?vDaily():S.tab==='occ'?vOcc():S.tab==='att'?vAtt():S.tab==='calendar'?vCalendar():S.tab==='booking'?vBooking():S.tab==='count'?vCount():S.tab==='report'?vReport():S.tab==='settings'?vSettings():S.tab==='users'?vUsers():vRecord();
+  if(S.tab==='ai'&&!S.AIok){S.AIok=1;loadAI()}
+  view.innerHTML=S.tab==='ai'?vAi():S.tab==='pnl'?vPnl():S.tab==='expense'?vExp():S.tab==='daily'?vDaily():S.tab==='occ'?vOcc():S.tab==='att'?vAtt():S.tab==='calendar'?vCalendar():S.tab==='booking'?vBooking():S.tab==='count'?vCount():S.tab==='report'?vReport():S.tab==='settings'?vSettings():S.tab==='users'?vUsers():vRecord();
   window.scrollTo(0,sy);
   const q=$('#f-qty');if(q)q.focus({preventScroll:true});
 }
