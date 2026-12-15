@@ -776,17 +776,25 @@ function vAtt(){
   if(R)h+='<div class="clockres"><b>✓ บันทึกเวลา'+esc(R.kind)+' '+esc(R.time.slice(0,5))+'</b> · '+esc(R.shift)+'<br>'+attPill(R.status)+' '+attPlace(R)+'</div>';
   h+='<p class="pdpa">กดแล้วจะถ่ายรูปตัวเอง 1 รูปและจับตำแหน่ง GPS ของโทรศัพท์ ใช้ตรวจสอบเวลาทำงานเท่านั้น เวลาที่บันทึกเป็นเวลาของระบบ รูปเก็บไว้ 90 วัน · กะเช้า 08:00–18:00 · กะเย็น 18:00–08:00 · ต้องอยู่ห่างโรงแรมไม่เกิน '+A.hotel.radius+' ม.</p></div></section>';
   h+=vBoard(A);
-  h+='<section class="panel"><h2>ประวัติของฉัน</h2>'+(A.mine.length?A.mine.map(r=>'<div class="attrow"><span class="t">'+esc(r.time.slice(0,5))+'</span><span>'+dShort(r.date)+' · '+esc(r.kind)+' · '+shIc(r.shift)+' '+esc(r.shift)+'</span>'+attPill(r.status)+attPlace(r)+'</div>').join(''):'<div class="empty small">ยังไม่มีการลงเวลา</div>')+'</section>';
+  h+='<section class="panel"><h2>ประวัติของฉัน</h2>'+(A.mine.length?attPairs(A.mine).reverse().map(x=>'<div class="attrow"><span class="t">'+pairT(x)+'</span><span>'+dShort(x.sday)+' · '+shIc(x.shift)+' '+esc(x.shift)+'</span>'+pairPills(x)+attPlace(x.in||x.out)+'</div>').join(''):'<div class="empty small">ยังไม่มีการลงเวลา</div>')+'</section>';
   if(A.all){
     h+='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">เข้า-ออกงานทุกคน <button class="btn" data-attday="-1" aria-label="วันก่อน">‹</button><span>'+(A.date===A.today?'วันนี้':dLong(A.date))+'</span><button class="btn" data-attday="1" aria-label="วันถัดไป">›</button>'+(A.date!==A.today?'<button class="btn" data-attday="0">วันนี้</button>':'')+'</h2>';
-    const arow=r=>'<div class="attrow"><span class="t">'+esc(r.time.slice(0,5))+'</span><b>'+esc(r.name)+'</b><span>'+esc(r.kind)+(r.date!==A.date?' ('+dShort(r.date)+')':'')+'</span>'+attPill(r.status)+attPlace(r)+'<span style="margin-left:auto">'+attPhotoCell(r)+'</span></div>';
+    const arow=x=>'<div class="attrow"><span class="t">'+pairT(x)+'</span><b>'+esc(x.name)+'</b>'+(x.sday!==A.date?'<span>('+dShort(x.sday)+')</span>':'')+pairPills(x)+attPlace(x.in||x.out)+'<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">'+(x.in?'<span class="small muted">เข้า</span>'+attPhotoCell(x.in):'')+(x.out?'<span class="small muted">ออก</span>'+attPhotoCell(x.out):'')+'</span></div>';
+    const AP=attPairs(A.all);
     if(!A.all.length)h+='<div class="empty small">ไม่มีการลงเวลาในวันนี้</div>';
-    else SHIFT_UI.forEach(([sh,cls,ic,tm])=>{const G=A.all.filter(r=>(r.shift||'กะเช้า')===sh);if(!G.length)return;
-      h+='<div class="shhead '+cls+'">'+ic+' '+sh+' <small>'+tm+'</small><span class="cnt">'+G.length+' รายการ</span></div>'+G.map(arow).join('')});
+    else SHIFT_UI.forEach(([sh,cls,ic,tm])=>{const G=AP.filter(x=>(x.shift||'กะเช้า')===sh);if(!G.length)return;
+      h+='<div class="shhead '+cls+'">'+ic+' '+sh+' <small>'+tm+'</small><span class="cnt">'+G.length+' คน</span></div>'+G.map(arow).join('')});
     h+='</section>';
   }
   return h;
 }
+const tdot=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(t||''));return m?m[1].padStart(2,'0')+'.'+m[2]:''};
+function attPairs(rows){const P=[];rows.slice().sort((a,b)=>(a.date+tdot(a.time)).localeCompare(b.date+tdot(b.time))).forEach(r=>{
+  if(r.kind==='เข้า'){P.push({name:r.name,sday:r.sday||r.date,shift:r.shift,in:r,out:null});return}
+  const o=P.slice().reverse().find(x=>x.name===r.name&&x.sday===(r.sday||r.date)&&x.shift===r.shift&&x.in&&!x.out);
+  if(o)o.out=r;else P.push({name:r.name,sday:r.sday||r.date,shift:r.shift,in:null,out:r})});return P}
+const pairT=x=>'เข้า <b>'+(x.in?tdot(x.in.time):'–')+'</b> · ออก <b>'+(x.out?tdot(x.out.time):'–')+'</b>';
+const pairPills=x=>(x.in?attPill(x.in.status):attPill('ไม่ได้ลงเวลาเข้า'))+(x.out?(x.out.status!=='ปกติ'?attPill(x.out.status):''):'<span class="small muted">ยังไม่ออก</span>');
 const SHIFT_UI=[['กะเช้า','shd','☀️','08:00–18:00'],['กะเย็น','shn','🌙','18:00–08:00']];
 const shIc=sh=>sh==='กะเย็น'?'🌙':'☀️';
 function vBoard(A){
