@@ -205,6 +205,8 @@ details.more .bform{margin-top:10px}
 .day .d{font-size:12px;color:var(--muted)}
 .day .oc{font-size:18px;font-weight:700;line-height:1.1}.day .oc small{font-size:11px;font-weight:400;opacity:.7}
 .day .mv{font-size:11px;line-height:1.25;display:flex;gap:4px;flex-wrap:wrap}
+.day .rms{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.3;font-weight:600;color:var(--accent);margin-top:2px;word-break:normal;text-align:left}
+.day .rms.full{color:var(--out)}
 .mv .i{color:var(--in);font-weight:600}.mv .o{color:var(--clean);font-weight:600}.mv .t{color:var(--tmp);font-weight:600}
 .day.h1{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}.day.h2{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
 .day.h3{background:color-mix(in srgb,var(--accent) 38%,var(--surface))}.day.h4{background:color-mix(in srgb,var(--accent) 60%,var(--surface))}
@@ -218,7 +220,7 @@ details.more .bform{margin-top:10px}
 .li:first-of-type{border-top:0}.li .k{font-weight:600;min-width:42px;font-variant-numeric:tabular-nums}.li .m{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap}
 .bars{display:flex;gap:3px;align-items:flex-end;height:110px;margin-top:6px}.bars div{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px;opacity:.8}.bars div.we{opacity:1}
 .axis{display:flex;gap:3px;font-size:10px;color:var(--muted);margin-top:2px}.axis span{flex:1;text-align:center}
-@media (max-width:520px){.day{min-height:64px;padding:3px}.day .oc{font-size:15px}.day .mv{font-size:10px;gap:2px}}
+@media (max-width:520px){.day{min-height:64px;padding:3px}.day .oc{font-size:15px}.day .mv{font-size:10px;gap:2px}.day .rms{font-size:9px;-webkit-line-clamp:4}}
 @media (max-width:520px){.set-head,.set-row{grid-template-columns:1fr 62px 62px auto}.tx{grid-template-columns:auto 1fr auto}.tx .who{grid-column:2/4}}
 @media (prefers-reduced-motion:reduce){#busy{animation:none}}
 /* snow (ช่วงคริสต์มาส) */
@@ -677,6 +679,11 @@ function calSkeleton(){const mo=S.cmonth,[y,m]=mo.split('-').map(Number),days=ne
   for(let i=0;i<lead;i++)h+='<div class="day blank"></div>';
   for(let i=1;i<=days;i++)h+='<div class="day"><span class="d">'+i+'</span><span class="oc">…</span></div>';
   return h+'</div><div class="clegend"><span>กำลังโหลดเดือนนี้…</span></div></section>'}
+// เลขห้องที่มีแขกคืนนั้น เรียง A1,A2,…,A10,B1 ; เต็มทุกห้องขึ้นว่า "เต็ม"
+const roomSort=(a,b)=>String(a).localeCompare(String(b),'th',{numeric:true});
+function calRooms(stay,rc){const R=[...new Set(stay.map(b=>b.room).filter(Boolean))].sort(roomSort);if(!R.length)return '';
+  if(R.length>=rc)return '<span class="rms full">เต็ม</span>';
+  return '<span class="rms">'+R.map(esc).join(' ')+'</span>'}
 function vCalendar(){
   const C=S.C;if(!C||C.month!==S.cmonth)return calSkeleton();
   const [y,m]=C.month.split('-').map(Number),first=C.month+'-01',lead=wday(first),rc=C.roomCount||20;
@@ -684,7 +691,7 @@ function vCalendar(){
   for(let i=0;i<lead;i++)h+='<div class="day blank"></div>';
   for(let i=1;i<=C.days;i++){const d=C.month+'-'+pad(i),s=cstat(d),o=s.stay.length,r=o/rc,lv=o===0?0:r<=.25?1:r<=.5?2:r<=.75?3:4;
     h+='<button class="day h'+lv+(d===C.today?' today':'')+(d===S.csel?' sel':'')+(d<C.today?' past':'')+'" data-cd="'+d+'"><span class="d">'+i+'</span><span class="oc">'+o+'<small>/'+rc+'</small></span><span class="mv">'+
-      (s.arr.length?'<span class="i">เข้า'+s.arr.length+'</span>':'')+(s.dep.length?'<span class="o">ออก'+s.dep.length+'</span>':'')+(s.temp.length?'<span class="t">ชค.'+s.temp.length+'</span>':'')+'</span></button>'}
+      (s.arr.length?'<span class="i">เข้า'+s.arr.length+'</span>':'')+(s.dep.length?'<span class="o">ออก'+s.dep.length+'</span>':'')+(s.temp.length?'<span class="t">ชค.'+s.temp.length+'</span>':'')+'</span>'+calRooms(s.stay,rc)+'</button>'}
   h+='</div><div class="clegend"><span>ตัวเลขใหญ่ = ห้องมีแขกคืนนั้น · กรอบแดง = วันนี้</span><span><b class="mv"><span class="i">เข้า</span></b> เตรียมห้อง · <b class="mv"><span class="o">ออก</span></b> ทำความสะอาด · <b class="mv"><span class="t">ชค.</span></b> ชั่วคราว</span><span>สียิ่งเข้มยิ่งแน่น</span></div></section>';
   // day detail
   const d=S.csel.slice(0,7)===C.month?S.csel:(C.month===C.today.slice(0,7)?C.today:first),s=cstat(d),pax=s.arr.reduce((a,b)=>a+b.pax,0);
