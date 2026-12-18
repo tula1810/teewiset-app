@@ -207,9 +207,11 @@ details.more .bform{margin-top:10px}
 .day .mv{font-size:11px;line-height:1.25;display:flex;gap:4px;flex-wrap:wrap}
 .day .rms{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.3;font-weight:600;color:var(--accent);margin-top:2px;word-break:normal;text-align:left}
 .day .rms.full{color:var(--out)}
-.wnow{background:color-mix(in srgb,var(--ok) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:14px;padding:10px 12px;margin-bottom:14px}
-.wnow .wh{font-weight:600;margin-bottom:4px}.wnow .wh b{color:var(--ok);font-size:18px}
-.wnow .wr{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--line);flex-wrap:wrap}.wnow .wr:first-of-type{border-top:0}
+.wnow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;background:color-mix(in srgb,var(--ok) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:12px;padding:8px 12px;margin-bottom:12px}
+.wnow .wh{font-weight:600}.wnow .wh b{color:var(--ok)}
+.wnow .wr{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+details.panel>summary{cursor:pointer;font-weight:600;list-style:none;padding:2px 0}details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary::before{content:'▸ ';color:var(--muted)}details.panel[open]>summary::before{content:'▾ '}details.panel[open]>summary{margin-bottom:10px}
 .wnow .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
 .mv .i{color:var(--in);font-weight:600}.mv .o{color:var(--clean);font-weight:600}.mv .t{color:var(--tmp);font-weight:600}
 .day.h1{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}.day.h2{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
@@ -781,7 +783,8 @@ function attPhotoCell(r){const p=S.aphotos[r.id];return p?'<img src="'+esc(p)+'"
 function vAtt(){
   const A=S.A;if(!A)return '<div class="panel empty">กำลังโหลด…</div>';
   const open=A.open,busy=!!S.clocking;
-  let h='<section class="panel"><div class="clockbox"><div class="small muted">'+esc(A.me.name)+'</div>';
+  const ex=lv()>=3&&!open&&!S.clockRes&&!busy;   // ผู้บริหารไม่ต้องลงเวลา: พับไว้
+  let h=(ex?'<details class="panel exclock"><summary>📷 ลงเวลาของฉัน <span class="small muted">(ผู้บริหารไม่บังคับ)</span></summary>':'<section class="panel">')+'<div class="clockbox"><div class="small muted">'+esc(A.me.name)+'</div>';
   if(open)h+='<div>เข้างานแล้ว <b>'+esc(open.time.slice(0,5))+'</b> · '+esc(open.shift)+' '+attPill(open.status)+'</div>';
   if(!open){const sh=S.ashift||A.myShift||(new Date().getHours()>=4&&new Date().getHours()<13?'กะเช้า':'กะเย็น');S.ashift=sh;
     h+='<div class="toggle" style="width:100%;max-width:360px"><button class="opt'+(sh==='กะเช้า'?'':'')+'" data-ashift="กะเช้า" aria-pressed="'+(sh==='กะเช้า')+'">☀️ กะเช้า<br><small>08:00–18:00</small></button><button class="opt" data-ashift="กะเย็น" aria-pressed="'+(sh==='กะเย็น')+'">🌙 กะเย็น<br><small>18:00–08:00</small></button></div>'}
@@ -790,16 +793,17 @@ function vAtt(){
   const R=S.clockRes;
   if(R)h+='<div class="clockres"><b>✓ บันทึกเวลา'+esc(R.kind)+' '+esc(R.time.slice(0,5))+'</b> · '+esc(R.shift)+'<br>'+attPill(R.status)+' '+attPlace(R)+'</div>';
   h+='<p class="pdpa">กดแล้วจะถ่ายรูปตัวเอง 1 รูปและจับตำแหน่ง GPS ของโทรศัพท์ ใช้ตรวจสอบเวลาทำงานเท่านั้น เวลาที่บันทึกเป็นเวลาของระบบ รูปเก็บไว้ 90 วัน · กะเช้า 08:00–18:00 · กะเย็น 18:00–08:00 · ต้องอยู่ห่างโรงแรมไม่เกิน '+A.hotel.radius+' ม.</p></div></section>';
+  if(ex)h=h.replace(/<\/section>$/,'</details>');
   h+=vBoard(A);
-  h+='<section class="panel"><h2>ประวัติของฉัน</h2>'+(A.mine.length?attPairs(A.mine).reverse().map(x=>'<div class="attrow"><span class="t">'+pairT(x)+'</span><span>'+dShort(x.sday)+' · '+shIc(x.shift)+' '+esc(x.shift)+'</span>'+pairPills(x)+attPlace(x.in||x.out)+'</div>').join(''):'<div class="empty small">ยังไม่มีการลงเวลา</div>')+'</section>';
+  if(!ex)h+='<section class="panel"><h2>ประวัติของฉัน</h2>'+(A.mine.length?attPairs(A.mine).reverse().map(x=>'<div class="attrow"><span class="t">'+pairT(x)+'</span><span>'+dShort(x.sday)+' · '+shIc(x.shift)+' '+esc(x.shift)+'</span>'+pairPills(x)+attPlace(x.in||x.out)+'</div>').join(''):'<div class="empty small">ยังไม่มีการลงเวลา</div>')+'</section>';
   if(A.all){
-    h+='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">เข้า-ออกงานทุกคน <button class="btn" data-attday="-1" aria-label="วันก่อน">‹</button><span>'+(A.date===A.today?'วันนี้':dLong(A.date))+'</span><button class="btn" data-attday="1" aria-label="วันถัดไป">›</button>'+(A.date!==A.today?'<button class="btn" data-attday="0">วันนี้</button>':'')+'</h2>';
+    h+='<details class="panel allatt"'+(S.allOpen?' open':'')+'><summary>📋 รูปและตำแหน่งของทุกคน <span class="small muted">(แตะเพื่อดู)</span></summary><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">เข้า-ออกงานทุกคน <button class="btn" data-attday="-1" aria-label="วันก่อน">‹</button><span>'+(A.date===A.today?'วันนี้':dLong(A.date))+'</span><button class="btn" data-attday="1" aria-label="วันถัดไป">›</button>'+(A.date!==A.today?'<button class="btn" data-attday="0">วันนี้</button>':'')+'</h2>';
     const arow=x=>'<div class="attrow"><span class="t">'+pairT(x)+'</span><b>'+esc(x.name)+'</b>'+(x.sday!==A.date?'<span>('+dShort(x.sday)+')</span>':'')+pairPills(x)+attPlace(x.in||x.out)+'<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">'+(x.in?'<span class="small muted">เข้า</span>'+attPhotoCell(x.in):'')+(x.out?'<span class="small muted">ออก</span>'+attPhotoCell(x.out):'')+'</span></div>';
     const AP=attPairs(A.all);
     if(!A.all.length)h+='<div class="empty small">ไม่มีการลงเวลาในวันนี้</div>';
     else SHIFT_UI.forEach(([sh,cls,ic,tm])=>{const G=AP.filter(x=>(x.shift||'กะเช้า')===sh);if(!G.length)return;
       h+='<div class="shhead '+cls+'">'+ic+' '+sh+' <small>'+tm+'</small><span class="cnt">'+G.length+' คน</span></div>'+G.map(arow).join('')});
-    h+='</section>';
+    h+='</details>';
   }
   return h;
 }
@@ -810,13 +814,12 @@ function attPairs(rows){const P=[];rows.slice().sort((a,b)=>(a.date+tdot(a.time)
   if(o)o.out=r;else P.push({name:r.name,sday:r.sday||r.date,shift:r.shift,in:null,out:r})});return P}
 const pairT=x=>'เข้า <b>'+(x.in?tdot(x.in.time):'–')+'</b> · ออก <b>'+(x.out?tdot(x.out.time):'–')+'</b>';
 const pairPills=x=>(x.in?attPill(x.in.status):attPill('ไม่ได้ลงเวลาเข้า'))+(x.out?(x.out.status!=='ปกติ'?attPill(x.out.status):''):'<span class="small muted">ยังไม่ออก</span>');
+document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('allatt'))S.allOpen=t.open},true);
 const SHIFT_UI=[['กะเช้า','shd','☀️','08:00–18:00'],['กะเย็น','shn','🌙','18:00–08:00']];
 const shIc=sh=>sh==='กะเย็น'?'🌙':'☀️';
 function vWorking(A){const W=A.working||[];
-  return '<div class="wnow"><div class="wh">🟢 กำลังทำงานตอนนี้ <b>'+W.length+'</b> คน <span class="small muted">· '+esc(A.now||'')+' น.</span></div>'+
-    (W.length?W.map(w=>'<div class="wr"><span class="dot"></span><b>'+esc(w.name)+'</b>'+(w.title?'<span class="small muted">'+esc(w.title)+'</span>':'')+
-      '<span class="grow"></span><span class="small">'+shIc(w.shift)+' เข้า '+esc(w.time)+'</span>'+(w.status&&w.status!=='ตรงเวลา'?attPill(w.status):'')+'</div>').join('')
-      :'<div class="small muted">ยังไม่มีใครลงเวลาเข้างาน</div>')+'</div>'}
+  return '<div class="wnow"><span class="wh">🟢 กำลังทำงาน <b>'+W.length+'</b> คน</span>'+
+    (W.length?W.map(w=>'<span class="wr"><span class="dot"></span><b>'+esc(w.name)+'</b> '+shIc(w.shift)+' '+esc(w.time)+'</span>').join(''):'<span class="small muted">ยังไม่มีใคร</span>')+'</div>'}
 function vBoard(A){
   const B=A.board||[],me=A.me.name,L=S.lf;
   let h='<section class="panel">'+(A.date===A.today?vWorking(A):'')+'<h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">สถานะเข้า-ออกงาน <button class="btn" data-attday="-1" aria-label="วันก่อน">‹</button><span>'+(A.date===A.today?'วันนี้':dLong(A.date))+'</span><button class="btn" data-attday="1" aria-label="วันถัดไป"'+(A.date>=A.today?' disabled':'')+'>›</button></h2>';
