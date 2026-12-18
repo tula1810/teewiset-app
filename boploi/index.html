@@ -207,6 +207,10 @@ details.more .bform{margin-top:10px}
 .day .mv{font-size:11px;line-height:1.25;display:flex;gap:4px;flex-wrap:wrap}
 .day .rms{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.3;font-weight:600;color:var(--accent);margin-top:2px;word-break:normal;text-align:left}
 .day .rms.full{color:var(--out)}
+.wnow{background:color-mix(in srgb,var(--ok) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:14px;padding:10px 12px;margin-bottom:14px}
+.wnow .wh{font-weight:600;margin-bottom:4px}.wnow .wh b{color:var(--ok);font-size:18px}
+.wnow .wr{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--line);flex-wrap:wrap}.wnow .wr:first-of-type{border-top:0}
+.wnow .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
 .mv .i{color:var(--in);font-weight:600}.mv .o{color:var(--clean);font-weight:600}.mv .t{color:var(--tmp);font-weight:600}
 .day.h1{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}.day.h2{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
 .day.h3{background:color-mix(in srgb,var(--accent) 38%,var(--surface))}.day.h4{background:color-mix(in srgb,var(--accent) 60%,var(--surface))}
@@ -808,9 +812,14 @@ const pairT=x=>'เข้า <b>'+(x.in?tdot(x.in.time):'–')+'</b> · ออ�
 const pairPills=x=>(x.in?attPill(x.in.status):attPill('ไม่ได้ลงเวลาเข้า'))+(x.out?(x.out.status!=='ปกติ'?attPill(x.out.status):''):'<span class="small muted">ยังไม่ออก</span>');
 const SHIFT_UI=[['กะเช้า','shd','☀️','08:00–18:00'],['กะเย็น','shn','🌙','18:00–08:00']];
 const shIc=sh=>sh==='กะเย็น'?'🌙':'☀️';
+function vWorking(A){const W=A.working||[];
+  return '<div class="wnow"><div class="wh">🟢 กำลังทำงานตอนนี้ <b>'+W.length+'</b> คน <span class="small muted">· '+esc(A.now||'')+' น.</span></div>'+
+    (W.length?W.map(w=>'<div class="wr"><span class="dot"></span><b>'+esc(w.name)+'</b>'+(w.title?'<span class="small muted">'+esc(w.title)+'</span>':'')+
+      '<span class="grow"></span><span class="small">'+shIc(w.shift)+' เข้า '+esc(w.time)+'</span>'+(w.status&&w.status!=='ตรงเวลา'?attPill(w.status):'')+'</div>').join('')
+      :'<div class="small muted">ยังไม่มีใครลงเวลาเข้างาน</div>')+'</div>'}
 function vBoard(A){
   const B=A.board||[],me=A.me.name,L=S.lf;
-  let h='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">สถานะเข้า-ออกงาน <button class="btn" data-attday="-1" aria-label="วันก่อน">‹</button><span>'+(A.date===A.today?'วันนี้':dLong(A.date))+'</span><button class="btn" data-attday="1" aria-label="วันถัดไป"'+(A.date>=A.today?' disabled':'')+'>›</button></h2>';
+  let h='<section class="panel">'+(A.date===A.today?vWorking(A):'')+'<h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">สถานะเข้า-ออกงาน <button class="btn" data-attday="-1" aria-label="วันก่อน">‹</button><span>'+(A.date===A.today?'วันนี้':dLong(A.date))+'</span><button class="btn" data-attday="1" aria-label="วันถัดไป"'+(A.date>=A.today?' disabled':'')+'>›</button></h2>';
   const row=x=>{let act='';const lvx=x.leave;
     if(lvx){if(lv()>=2&&lvx.status==='รอตรวจ'&&(x.name!==me||lv()>=3))act+='<button class="btn ok" data-lvok="'+esc(lvx.id)+'">อนุมัติ</button><button class="btn" data-lvno="'+esc(lvx.id)+'">ไม่อนุมัติ</button>';
       if(lv()>=2||x.name===me)act+=S.lvphotos[lvx.id]?'':'<button class="btn" data-lvphoto="'+esc(lvx.id)+'">ดูใบลา</button>';
