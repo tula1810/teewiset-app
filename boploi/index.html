@@ -154,7 +154,10 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid 
 .avail span.full{background:var(--out);color:#fff}
 .bk{display:grid;grid-template-columns:52px 1fr auto;gap:2px 12px;align-items:center;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer}
 .bk:first-child{border-top:0}
-.bk .t{font-variant-numeric:tabular-nums;font-weight:600}
+.bk .t{font-variant-numeric:tabular-nums;font-weight:600;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.bk .rm{font-size:17px;color:var(--accent);background:var(--sunk);border-radius:8px;padding:2px 6px;min-width:44px;text-align:center}
+.bk .rm.none{color:var(--muted);font-size:14px}
+.bk .t small{font-size:11px;color:var(--muted);font-weight:500;margin-top:2px}
 .bk .g{min-width:0}
 .bk .meta{grid-column:2/4;font-size:12px;color:var(--muted)}
 .pill{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--sunk);white-space:nowrap}
@@ -582,8 +585,9 @@ function freeOn(type,d){const B=S.B;const cap=(B.types.find(t=>t.type===type)||{
 function roomBusy(no,cin,cout,selfId){return S.B.bookings.find(b=>live(b)&&b.room===no&&b.id!==selfId&&b.cin<cout&&cin<b.cout)}
 
 function bkRow(b,lead){
-  return '<div class="bk" data-bk="'+esc(b.id)+'"><span class="t">'+esc(lead||'')+'</span><span class="g"><b>'+esc(b.guest)+'</b> · '+b.pax+' ท่าน</span><span>'+stPill(b)+'</span>'+
-    '<span class="meta">'+esc(b.room?'ห้อง '+b.room:'ยังไม่ระบุเลขห้อง')+' · '+esc(b.type)+' · '+(b.kind==='temp'?'ชั่วคราว '+esc(b.eta)+'–'+esc(b.tout||''):dLong(b.cin)+' → '+dLong(b.cout))+(b.age?' · '+esc(b.age):'')+' · '+chPill(b)+(b.note?' · '+esc(b.note):'')+'</span></div>';
+  const L=String(lead||''),R=b.room||'';
+  return '<div class="bk" data-bk="'+esc(b.id)+'"><span class="t"><b class="rm'+(R?'':' none')+'">'+esc(R||'?')+'</b>'+(L&&L!==R&&L!=='—'?'<small>'+esc(L)+'</small>':'')+'</span><span class="g"><b>'+esc(b.guest)+'</b> · '+b.pax+' ท่าน</span><span>'+stPill(b)+'</span>'+
+    '<span class="meta">'+(b.room?'':'ยังไม่ระบุเลขห้อง · ')+esc(b.type)+' · '+(b.kind==='temp'?'ชั่วคราว '+esc(b.eta)+'–'+esc(b.tout||''):dLong(b.cin)+' → '+dLong(b.cout))+(b.age?' · '+esc(b.age):'')+' · '+chPill(b)+(b.note?' · '+esc(b.note):'')+'</span></div>';
 }
 
 const TP={'ห้อง 550':200,'ห้อง 750':300,'ห้อง 850':350,'ห้อง 950':400};
