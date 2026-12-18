@@ -210,6 +210,7 @@ details.more .bform{margin-top:10px}
 .wnow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;background:color-mix(in srgb,var(--ok) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:12px;padding:8px 12px;margin-bottom:12px}
 .wnow .wh{font-weight:600}.wnow .wh b{color:var(--ok)}
 .wnow .wr{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+details.hint{margin:0 0 10px}details.hint>summary{cursor:pointer;font-size:13px;color:var(--muted)}
 details.panel>summary{cursor:pointer;font-weight:600;list-style:none;padding:2px 0}details.panel>summary::-webkit-details-marker{display:none}
 details.panel>summary::before{content:'▸ ';color:var(--muted)}details.panel[open]>summary::before{content:'▾ '}details.panel[open]>summary{margin-bottom:10px}
 .wnow .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
@@ -542,7 +543,7 @@ function vReport(){
 function vSettings(){
   const D=S.D;
   let h='<section class="panel"><h2>เดือนเริ่มต้นและยอดยกมา</h2><div class="row-tools"><div class="field"><label for="s-start">เริ่มใช้ระบบเดือน</label><input type="month" id="s-start" value="'+esc(D.start)+'"></div>'+
-    '<p class="small muted grow" style="margin:0">ใส่ “ยอดยกมา” ของเดือนเริ่มต้น เดือนต่อไประบบยกยอดให้เอง “แจ้งเตือนเมื่อเหลือ” คือจำนวนที่ถือว่าใกล้หมด</p></div></section>'+
+    '<p class="small muted grow" style="margin:0">ยอดยกมาใส่ครั้งเดียว เดือนต่อไปยกให้เอง</p></div></section>'+
     '<section class="panel"><h2>รายการสินค้า ('+D.items.length+')</h2><div class="set-head"><span>ชื่อสินค้า</span><span>ยอดยกมา<br>'+thM(D.start)+'</span><span>แจ้งเตือน<br>เมื่อเหลือ</span><span></span></div>';
   for(const it of D.items)
     h+='<div class="set-row"><input type="text" id="sn-'+esc(it.id)+'" value="'+esc(it.name)+'" aria-label="ชื่อสินค้า">'+
@@ -566,9 +567,9 @@ function userForm(u){
 }
 function vUsers(){
   const us=S.D.users||[];
-  let h='<section class="panel"><h2>ผู้ใช้และ PIN</h2><div class="small muted" style="margin:0 0 8px;display:grid;gap:2px">'+
+  let h='<section class="panel"><h2>ผู้ใช้และ PIN</h2><details class="hint"><summary>ระดับสิทธิ์คืออะไร?</summary><div class="small muted" style="display:grid;gap:2px">'+
     ['ผู้บริหาร','ตำแหน่งสูง','พนักงาน'].map(r=>'<span><b>'+r+'</b>: '+ROLE_NOTE[r]+'</span>').join('')+
-    '<span>เปลี่ยน PIN หรือปิดการใช้งาน จะทำให้คนนั้นต้องเข้าระบบใหม่ทุกเครื่อง</span></div>';
+    '<span>เปลี่ยน PIN หรือปิดการใช้งาน จะทำให้คนนั้นต้องเข้าระบบใหม่ทุกเครื่อง</span></div></details>';
   const order={'ผู้บริหาร':0,'ตำแหน่งสูง':1,'พนักงาน':2};
   for(const u of us.slice().sort((a,b)=>order[a.role]-order[b.role])){
     const can=isExec()||u.role==='พนักงาน';
@@ -698,7 +699,7 @@ function vCalendar(){
   for(let i=1;i<=C.days;i++){const d=C.month+'-'+pad(i),s=cstat(d),o=s.stay.length,r=o/rc,lv=o===0?0:r<=.25?1:r<=.5?2:r<=.75?3:4;
     h+='<button class="day h'+lv+(d===C.today?' today':'')+(d===S.csel?' sel':'')+(d<C.today?' past':'')+'" data-cd="'+d+'"><span class="d">'+i+'</span><span class="oc">'+o+'<small>/'+rc+'</small></span><span class="mv">'+
       (s.arr.length?'<span class="i">เข้า'+s.arr.length+'</span>':'')+(s.dep.length?'<span class="o">ออก'+s.dep.length+'</span>':'')+(s.temp.length?'<span class="t">ชค.'+s.temp.length+'</span>':'')+'</span>'+calRooms(s.stay,rc)+'</button>'}
-  h+='</div><div class="clegend"><span>ตัวเลขใหญ่ = ห้องมีแขกคืนนั้น · กรอบแดง = วันนี้</span><span><b class="mv"><span class="i">เข้า</span></b> เตรียมห้อง · <b class="mv"><span class="o">ออก</span></b> ทำความสะอาด · <b class="mv"><span class="t">ชค.</span></b> ชั่วคราว</span><span>สียิ่งเข้มยิ่งแน่น</span></div></section>';
+  h+='</div><div class="clegend"><span><b class="mv"><span class="i">เข้า</span></b> เตรียมห้อง · <b class="mv"><span class="o">ออก</span></b> ทำความสะอาด · <b class="mv"><span class="t">ชค.</span></b> ชั่วคราว</span></div></section>';
   // day detail
   const d=S.csel.slice(0,7)===C.month?S.csel:(C.month===C.today.slice(0,7)?C.today:first),s=cstat(d),pax=s.arr.reduce((a,b)=>a+b.pax,0);
   h+='<section class="panel"><h2>'+(d===C.today?'วันนี้ · ':'')+['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'][wday(d)]+' '+dLong(d)+' <span class="small muted" style="font-weight:400">แตะวันอื่นในปฏิทินเพื่อดู</span></h2>'+
@@ -706,7 +707,7 @@ function vCalendar(){
     '<div class="kpi"><b>'+s.stay.length+'/'+rc+'</b><span>มีแขกคืนนี้</span></div><div class="kpi"><b>'+s.temp.length+'</b><span>ชั่วคราว</span></div></div><div class="ccols">';
   h+='<div><h3>เตรียมห้องรับแขก (เรียงตามเวลา)</h3>'+(s.arr.length?s.arr.slice().sort((a,b)=>(a.eta||'99').localeCompare(b.eta||'99')).map(b=>cli(b,b.eta||'—',esc(b.room||'ยังไม่ระบุห้อง')+' · '+esc(b.guest),b.pax+' ท่าน · '+Math.max(1,Math.round((Date.parse(b.cout)-Date.parse(b.cin))/864e5))+' คืน')).join(''):'<div class="empty small">ไม่มี</div>')+'</div>';
   h+='<div><h3>ทำความสะอาดหลังแขกออก</h3>'+(s.dep.length?s.dep.map(b=>cli(b,b.room||'—',esc(b.guest),esc(b.status))).join(''):'<div class="empty small">ไม่มี</div>')+'</div>';
-  h+='<div><h3>ชั่วคราว</h3>'+(s.temp.length?s.temp.slice().sort((a,b)=>(a.eta||'').localeCompare(b.eta||'')).map(b=>cli(b,b.eta||'—',esc(b.room||'—')+' · '+esc(b.guest),'ถึง '+esc(b.tout||''))).join(''):'<div class="empty small">ไม่มี</div>')+'</div>';
+  if(s.temp.length)h+='<div><h3>ชั่วคราว</h3>'+(s.temp.length?s.temp.slice().sort((a,b)=>(a.eta||'').localeCompare(b.eta||'')).map(b=>cli(b,b.eta||'—',esc(b.room||'—')+' · '+esc(b.guest),'ถึง '+esc(b.tout||''))).join(''):'<div class="empty small">ไม่มี</div>')+'</div>';
   h+='</div></section>';
   // revenue (server only sends it to ผู้บริหาร)
   if(C.revenue){const R=C.revenue,max=Math.max(1,...R.perDay);
@@ -752,14 +753,14 @@ function vBooking(){
     '<div class="c"><b>'+night.length+'/'+total+'</b><span>ห้องมีแขกคืนนี้ ('+pax+' ท่าน)</span></div>'+
     '<div class="c"><b>'+(total-night.length)+'</b><span>ห้องว่างคืนนี้</span></div></div>'+
     '<div class="avail">'+B.types.map(t=>{const f=freeOn(t.type,d);return '<span class="'+(f<=0?'full':'')+'">'+esc(t.type)+' ว่าง '+f+'/'+t.count+'</span>'}).join('')+'</div>';
-  const sec=(title,rows,lead)=>'<section class="panel"><h2>'+title+' ('+rows.length+')</h2>'+(rows.length?rows.map(b=>bkRow(b,lead(b))).join(''):'<div class="empty small">ไม่มี</div>')+'</section>';
-  h+=sec('เช็คอิน'+(d===B.today?'วันนี้':' '+dLong(d)),arr,b=>b.eta||'—');
+  const sec=(title,rows,lead,always)=>!rows.length&&!always?'':'<section class="panel"><h2>'+title+' ('+rows.length+')</h2>'+(rows.length?rows.map(b=>bkRow(b,lead(b))).join(''):'<div class="empty small">ไม่มี</div>')+'</section>';
+  h+=sec('เช็คอิน'+(d===B.today?'วันนี้':' '+dLong(d)),arr,b=>b.eta||'—',true);
   h+=sec('เช็คเอาท์'+(d===B.today?'วันนี้':' '+dLong(d)),dep,b=>b.room||'—');
   h+=sec('พักต่อ',stay,b=>b.room||'—');
   h+=sec('ชั่วคราว'+(d===B.today?'วันนี้':' '+dLong(d)),temps,b=>b.eta||'—');
   // 7-day room grid
   const days=Array.from({length:7},(_,i)=>dAdd(d,i));
-  let g='<section class="panel"><h2>ผังห้อง 7 วัน</h2><div style="overflow-x:auto"><table class="bgrid"><colgroup><col class="rc">'+days.map(()=>'<col>').join('')+'</colgroup><thead><tr><th></th>'+days.map(x=>'<th class="'+(x===B.today?'today':'')+'">'+dShort(x)+'</th>').join('')+'</tr></thead><tbody>';
+  let g='<details class="panel bgridp"'+(S.gridOpen?' open':'')+'><summary>🗓 ผังห้อง 7 วัน <span class="small muted">(แตะเพื่อดู)</span></summary><div style="overflow-x:auto"><table class="bgrid"><colgroup><col class="rc">'+days.map(()=>'<col>').join('')+'</colgroup><thead><tr><th></th>'+days.map(x=>'<th class="'+(x===B.today?'today':'')+'">'+dShort(x)+'</th>').join('')+'</tr></thead><tbody>';
   for(const t of B.types){
     g+='<tr class="ty"><td class="rn">'+esc(t.type)+'</td>'+days.map(x=>{const f=freeOn(t.type,x);return '<td style="text-align:center'+(f<0?';color:var(--out)':'')+'">ว่าง '+f+'</td>'}).join('')+'</tr>';
     for(const r of B.rooms.filter(r=>r.type===t.type)){
@@ -770,7 +771,7 @@ function vBooking(){
     if(un.length)g+='<tr><td class="rn" style="color:var(--warn)">ยังไม่ระบุ</td>'+days.map(x=>{const n=un.filter(b=>onNight(b,x));
       return '<td>'+(n.length?'<span class="occ" data-bk="'+esc(n[0].id)+'" style="color:var(--warn)">'+n.length+' ห้อง</span>':'')+'</td>'}).join('')+'</tr>';
   }
-  h+=g+'</tbody></table></div><p class="small muted" style="margin:8px 0 0">แตะชื่อแขกเพื่อดูหรือแก้การจอง สีเขียวคือเช็คอินแล้ว</p></section>';
+  h+=g+'</tbody></table></div><p class="small muted" style="margin:8px 0 0">แตะชื่อแขกเพื่อดู/แก้ · สีเขียว = เช็คอินแล้ว</p></details>';
   const cx=B.bookings.filter(b=>!live(b)&&(b.cin===d));
   if(cx.length)h+=sec('ยกเลิก (เข้าพัก '+dLong(d)+')',cx,b=>'');
   return h;
@@ -792,7 +793,7 @@ function vAtt(){
   h+='<button class="linkbtn" style="color:var(--muted)" data-clock="'+(open?'in':'out')+'"'+(busy?' disabled':'')+'>'+(open?'ลงเวลาเข้าใหม่':'ลงเวลาออก (ลืมลงเวลาเข้า)')+'</button>';
   const R=S.clockRes;
   if(R)h+='<div class="clockres"><b>✓ บันทึกเวลา'+esc(R.kind)+' '+esc(R.time.slice(0,5))+'</b> · '+esc(R.shift)+'<br>'+attPill(R.status)+' '+attPlace(R)+'</div>';
-  h+='<p class="pdpa">กดแล้วจะถ่ายรูปตัวเอง 1 รูปและจับตำแหน่ง GPS ของโทรศัพท์ ใช้ตรวจสอบเวลาทำงานเท่านั้น เวลาที่บันทึกเป็นเวลาของระบบ รูปเก็บไว้ 90 วัน · กะเช้า 08:00–18:00 · กะเย็น 18:00–08:00 · ต้องอยู่ห่างโรงแรมไม่เกิน '+A.hotel.radius+' ม.</p></div></section>';
+  h+='<p class="pdpa">📷 ถ่ายรูป + GPS ใช้ตรวจเวลาทำงานเท่านั้น · รูปเก็บ 90 วัน</p></div></section>';
   if(ex)h=h.replace(/<\/section>$/,'</details>');
   h+=vBoard(A);
   if(!ex)h+='<section class="panel"><h2>ประวัติของฉัน</h2>'+(A.mine.length?attPairs(A.mine).reverse().map(x=>'<div class="attrow"><span class="t">'+pairT(x)+'</span><span>'+dShort(x.sday)+' · '+shIc(x.shift)+' '+esc(x.shift)+'</span>'+pairPills(x)+attPlace(x.in||x.out)+'</div>').join(''):'<div class="empty small">ยังไม่มีการลงเวลา</div>')+'</section>';
@@ -814,7 +815,7 @@ function attPairs(rows){const P=[];rows.slice().sort((a,b)=>(a.date+tdot(a.time)
   if(o)o.out=r;else P.push({name:r.name,sday:r.sday||r.date,shift:r.shift,in:null,out:r})});return P}
 const pairT=x=>'เข้า <b>'+(x.in?tdot(x.in.time):'–')+'</b> · ออก <b>'+(x.out?tdot(x.out.time):'–')+'</b>';
 const pairPills=x=>(x.in?attPill(x.in.status):attPill('ไม่ได้ลงเวลาเข้า'))+(x.out?(x.out.status!=='ปกติ'?attPill(x.out.status):''):'<span class="small muted">ยังไม่ออก</span>');
-document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('allatt'))S.allOpen=t.open},true);
+document.addEventListener('toggle',e=>{const t=e.target;if(!t||!t.classList)return;if(t.classList.contains('allatt'))S.allOpen=t.open;if(t.classList.contains('bgridp'))S.gridOpen=t.open},true);
 const SHIFT_UI=[['กะเช้า','shd','☀️','08:00–18:00'],['กะเย็น','shn','🌙','18:00–08:00']];
 const shIc=sh=>sh==='กะเย็น'?'🌙':'☀️';
 function vWorking(A){const W=A.working||[];
