@@ -378,7 +378,7 @@ details.panel>summary::before{content:'▸ ';color:var(--muted)}details.panel[op
         <button data-tab="expense">ค่าใช้จ่าย</button>
         <button data-tab="occ" data-exec>OCC</button>
         <button data-tab="pnl" data-exec>กำไร-ขาดทุน</button>
-        <button data-tab="money" data-exec>เงินเข้า</button>
+        <button data-tab="money" data-admin>เงินเข้า</button>
         <button data-tab="record">รับเข้า / เบิกออก</button>
         <button data-tab="count">นับสต๊อก</button>
         <button data-tab="report">ตารางประจำเดือน</button>
@@ -1091,7 +1091,7 @@ function vMoney(){
     '<span style="margin-left:auto;display:flex;gap:6px">'+(S.mphotos[r.id]?'<img class="aphoto" src="'+S.mphotos[r.id]+'" alt="สลิป">':'<button class="btn" data-mslip="'+esc(r.id)+'">สลิป</button>')+'<button class="btn" data-mdel="'+esc(r.id)+'">ลบ</button></span></div>';
   let h='<input type="file" id="m-files" accept="image/*" multiple hidden>';
   const ym=(M&&M.month)||S.mmonth||'',[y,mo]=ym?ym.split('-').map(Number):[0,0];
-  if(M)h+='<div class="panel" style="padding:8px 14px"><span class="mnav"><button type="button" data-mmonth="-1" aria-label="เดือนก่อน">‹</button><b>เงินเข้า '+TH_FULL[mo-1]+' '+(y+543)+'</b><button type="button" data-mmonth="1" aria-label="เดือนถัดไป"'+(M.month>=M.today.slice(0,7)?' disabled':'')+'>›</button></span> <span class="small muted">· เห็นเฉพาะผู้บริหาร</span></div>';
+  if(M)h+='<div class="panel" style="padding:8px 14px"><span class="mnav"><button type="button" data-mmonth="-1" aria-label="เดือนก่อน">‹</button><b>เงินเข้า '+TH_FULL[mo-1]+' '+(y+543)+'</b><button type="button" data-mmonth="1" aria-label="เดือนถัดไป"'+(M.month>=M.today.slice(0,7)?' disabled':'')+'>›</button></span> <span class="small muted">· เห็นเฉพาะผู้บริหาร และ ผจก./รองผจก.</span></div>';
   ['โอน','ฝากเงินสด'].forEach((k,n)=>{const [ic,tt,sub]=K[k],rs=M?M.rows.filter(r=>(r.kind==='ฝากเงินสด'?'ฝากเงินสด':'โอน')===k):[],tot=rs.reduce((a,r)=>a+r.amount,0);
     h+='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+(n+1)+'. '+ic+' '+tt+' <span class="small muted" style="font-weight:400">'+sub+'</span></h2>'+
       '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="mf"><span>📅 เงินของวันที่</span><input type="date" data-upday="'+k+'" value="'+esc((S.upDate||{})[k]||(M&&M.today)||'')+'"'+(M?' max="'+M.today+'"':'')+'></label>'+
@@ -1226,7 +1226,7 @@ function render(force){
   $('#me-name').textContent=S.D.me.name+' · '+(S.D.me.title||S.D.me.role);
   document.querySelectorAll('[data-admin]').forEach(b=>b.hidden=!isAdmin());
   document.querySelectorAll('[data-exec]').forEach(b=>b.hidden=lv()<3);
-  if((S.tab==='occ'||S.tab==='pnl'||S.tab==='money')&&lv()<3)S.tab='calendar';
+  if(((S.tab==='occ'||S.tab==='pnl')&&lv()<3)||(S.tab==='money'&&lv()<2))S.tab='calendar';
   if(!isAdmin()&&(S.tab==='settings'||S.tab==='users'))S.tab='record';
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.tab)));
   if(!force&&(S.dirty||(document.activeElement&&view.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')))return;
