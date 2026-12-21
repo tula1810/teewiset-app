@@ -61,6 +61,19 @@ nav.tabs button[data-admin]::after{content:"ผจก.ขึ้นไป";backgr
 header.top nav.tabs button[data-exec][aria-current="true"]::after{background:var(--head1);color:#fff}
 header.top nav.tabs button[data-admin][aria-current="true"]::after{background:#b7791f;color:#fff}
 main{padding-block:16px 48px;display:flex;flex-direction:column;gap:16px}
+/* จอกว้าง (คอม/แท็บเล็ตแนวนอน): เมนูอยู่ซ้าย เห็นครบทุกแท็บ */
+@media (min-width:900px){
+  #app{padding-left:220px}
+  header.top{position:fixed;top:0;left:0;bottom:0;width:220px;overflow-y:auto;box-shadow:2px 0 12px rgba(80,10,20,.18)}
+  header.top .wrap{max-width:none;padding:16px 12px 24px}
+  header.top .bar{flex-direction:column;align-items:flex-start;gap:8px}
+  header.top .me{flex-wrap:wrap;gap:4px 8px}
+  header.top nav.tabs{flex-direction:column;align-items:stretch;overflow:visible;gap:2px;margin-top:12px;padding:0}
+  header.top nav.tabs button{text-align:left;padding:9px 12px;border-radius:10px;white-space:normal}
+  header.top nav.tabs button[data-exec],header.top nav.tabs button[data-admin]{flex-direction:row;justify-content:space-between;align-items:center;padding-block:9px}
+  header.top nav.tabs button:hover:not([aria-current="true"]){background:rgba(255,255,255,.1)}
+  main.wrap{max-width:1100px}
+}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 1px 2px rgba(80,10,20,.05)}
 .panel h2{font-size:15px;margin:0 0 10px;font-weight:600;color:var(--ink)}
 .muted{color:var(--muted)} .small{font-size:13px}
