@@ -1066,10 +1066,11 @@ async function loadM(quiet){const m=S.mmonth||(S.D&&S.D.today||'').slice(0,7)||'
   try{const r=await call('money',{month:m},quiet);S.M=r;S.mmonth=r.month;cache.set('money_'+r.month,r);if(S.tab==='money')render(true)}
   catch(e){if(!quiet)toast(e.message)}finally{if(S.mloading===m)S.mloading=null}}
 async function addSlips(files){
-  for(const f of files){const it={st:'อ่าน…',m:{kind:'โอน',amount:'',date:(S.M&&S.M.today)||'',time:'',name:'',bank:'',ref:'',room:'',note:''}};S.slips.push(it);render(true);
+  const kind=S.upKind||'โอน';
+  for(const f of files){const it={st:'อ่าน…',m:{kind:kind,amount:'',date:(S.M&&S.M.today)||'',time:'',name:'',bank:'',ref:'',room:'',note:''}};S.slips.push(it);render(true);
     try{it.thumb=await shrinkPhoto(f);const big=await readImg(f);render(true);
       const r=await call('moneyRead',{photo:big},true);
-      Object.assign(it.m,{kind:r.kind,amount:r.amount||'',date:r.date||it.m.date,time:r.time,name:r.name,bank:r.bank,ref:r.ref});
+      Object.assign(it.m,{amount:r.amount||'',date:r.date||it.m.date,time:r.time,name:r.name,bank:r.bank,ref:r.ref});
       it.st=r.ok?'':'อ่านไม่ชัด กรุณาตรวจ/กรอกเอง'}
     catch(e){it.st='อ่านไม่ได้: '+e.message}
     render(true)}}
@@ -1079,32 +1080,36 @@ async function saveSlip(i,force){const it=S.slips[i];if(!it||it.busy)return;it.b
     S.slips.splice(i,1);toast('✓ บันทึกแล้ว');S.mmonth=it.m.date.slice(0,7);S.M=null;loadM()}
   catch(e){it.busy=false;it.st=e.message;render(true)}}
 function vMoney(){
-  const M=S.M;let h='<section class="panel"><h2>เพิ่มสลิป <span class="small muted" style="font-weight:400">เงินโอน / ฝากเงินสด · เห็นเฉพาะผู้บริหาร</span></h2>'+
-    '<input type="file" id="m-files" accept="image/*" multiple hidden><button class="btn primary" data-mup="1">📷 อัปสลิป (เลือกได้หลายรูป)</button>'+
-    '<p class="small muted" style="margin:6px 0 0">AI อ่านยอด วันที่ เวลา ชื่อ เลขอ้างอิงให้ ตรวจแล้วกดบันทึก · สลิปซ้ำบันทึกไม่ได้</p>';
-  S.slips.forEach((it,i)=>{const m=it.m,f=(k,lab,type,w)=>'<label class="mf" style="'+(w||'')+'"><span>'+lab+'</span><input data-mi="'+i+'" data-mf="'+k+'" type="'+(type||'text')+'" value="'+esc(m[k]??'')+'"'+(type==='number'?' inputmode="decimal" step="0.01" min="0"':'')+'></label>';
-    h+='<div class="slip">'+(it.thumb?'<img src="'+it.thumb+'" alt="สลิป">':'<div class="noimg">…</div>')+'<div class="sf">'+
+  const M=S.M,K={'โอน':['💳','สลิปเงินโอน','ลูกค้าโอนเข้าบัญชี / สแกน QR'],'ฝากเงินสด':['💵','สลิปฝากเงินสด','เงินสดที่พนักงานรับมาแล้วนำฝากธนาคาร']};
+  const card=(it,i)=>{const m=it.m,f=(k,lab,type,w)=>'<label class="mf" style="'+(w||'')+'"><span>'+lab+'</span><input data-mi="'+i+'" data-mf="'+k+'" type="'+(type||'text')+'" value="'+esc(m[k]??'')+'"'+(type==='number'?' inputmode="decimal" step="0.01" min="0"':'')+'></label>';
+    return '<div class="slip">'+(it.thumb?'<img src="'+it.thumb+'" alt="สลิป">':'<div class="noimg">…</div>')+'<div class="sf">'+
       (it.st?'<div class="small '+(/ไม่/.test(it.st)?'bad':'muted')+'">'+esc(it.st)+'</div>':'')+
-      '<div class="seg">'+['โอน','ฝากเงินสด'].map(k=>'<button type="button" class="opt" data-mi="'+i+'" data-mkind="'+k+'" aria-pressed="'+(m.kind===k)+'">'+(k==='โอน'?'💳 เงินโอน':'💵 ฝากเงินสด')+'</button>').join('')+'</div>'+
-      '<div class="mgrid">'+f('amount','จำนวนเงิน','number')+f('date','วันที่','date')+f('time','เวลา','time')+f('name','ผู้โอน/ผู้ฝาก')+f('ref','เลขอ้างอิง')+f('room','ห้อง')+f('note','หมายเหตุ','text','grid-column:1/-1')+'</div>'+
+      '<div class="mgrid">'+f('amount','จำนวนเงิน','number')+f('date','วันที่','date')+f('time','เวลา','time')+f('name',m.kind==='โอน'?'ผู้โอน':'ผู้ฝาก')+f('ref','เลขอ้างอิง')+(m.kind==='โอน'?f('room','ห้อง'):'')+f('note','หมายเหตุ','text','grid-column:1/-1')+'</div>'+
       (it.dup?'<div class="small bad">อาจซ้ำกับรายการ '+esc(it.dup.date)+' '+esc(it.dup.time||'')+' · '+nf(it.dup.amount)+' บาท '+esc(it.dup.name||'')+'</div>':'')+
-      '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ok" data-msave="'+i+'"'+(it.busy||it.st==='อ่าน…'?' disabled':'')+'>'+(it.busy?'กำลังบันทึก…':it.dup?'บันทึกต่อ (ไม่ซ้ำ)':'บันทึก')+'</button><button class="btn" data-mdrop="'+i+'">ทิ้ง</button></div></div></div>'});
-  h+='</section>';
+      '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ok" data-msave="'+i+'"'+(it.busy||it.st==='อ่าน…'?' disabled':'')+'>'+(it.busy?'กำลังบันทึก…':it.dup?'บันทึกต่อ (ไม่ซ้ำ)':'บันทึก')+'</button><button class="btn" data-mdrop="'+i+'">ทิ้ง</button></div></div></div>'};
+  const row=r=>'<div class="attrow"><span class="t">'+dShort(r.date)+' '+esc(r.time||'')+'</span><b>'+nf(r.amount)+'</b><span class="small">'+esc(r.name||'')+(r.room?' · ห้อง '+esc(r.room):'')+(r.ref?' · <span class="muted">'+esc(r.ref)+'</span>':'')+(r.note?' · '+esc(r.note):'')+'</span>'+
+    '<span style="margin-left:auto;display:flex;gap:6px">'+(S.mphotos[r.id]?'<img class="aphoto" src="'+S.mphotos[r.id]+'" alt="สลิป">':'<button class="btn" data-mslip="'+esc(r.id)+'">สลิป</button>')+'<button class="btn" data-mdel="'+esc(r.id)+'">ลบ</button></span></div>';
+  let h='<input type="file" id="m-files" accept="image/*" multiple hidden>';
+  const ym=(M&&M.month)||S.mmonth||'',[y,mo]=ym?ym.split('-').map(Number):[0,0];
+  if(M)h+='<div class="panel" style="padding:8px 14px"><span class="mnav"><button type="button" data-mmonth="-1" aria-label="เดือนก่อน">‹</button><b>เงินเข้า '+TH_FULL[mo-1]+' '+(y+543)+'</b><button type="button" data-mmonth="1" aria-label="เดือนถัดไป"'+(M.month>=M.today.slice(0,7)?' disabled':'')+'>›</button></span> <span class="small muted">· เห็นเฉพาะผู้บริหาร</span></div>';
+  ['โอน','ฝากเงินสด'].forEach((k,n)=>{const [ic,tt,sub]=K[k],rs=M?M.rows.filter(r=>(r.kind==='ฝากเงินสด'?'ฝากเงินสด':'โอน')===k):[],tot=rs.reduce((a,r)=>a+r.amount,0);
+    h+='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+(n+1)+'. '+ic+' '+tt+' <span class="small muted" style="font-weight:400">'+sub+'</span></h2>'+
+      '<button class="btn primary" data-mup="'+k+'">📷 อัป'+tt+' (เลือกได้หลายรูป)</button>';
+    S.slips.forEach((it,i)=>{if(it.m.kind===k)h+=card(it,i)});
+    if(M)h+='<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px"><div class="small muted" style="display:flex;justify-content:space-between"><span>บันทึกแล้วเดือนนี้ '+rs.length+' รายการ</span><b style="color:var(--ink)">'+nf(tot)+' บาท</b></div>'+
+      (rs.length?rs.map(row).join(''):'<div class="empty small">ยังไม่มี</div>')+'</div>';
+    h+='</section>'});
   if(!M)return h+'<div class="panel empty">กำลังโหลด…</div>';
-  const [y,mo]=M.month.split('-').map(Number),T=M.total,diff=T.tr+T.cash-T.room;
-  h+='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="mnav"><button type="button" data-mmonth="-1" aria-label="เดือนก่อน">‹</button><span>เงินเข้า '+TH_FULL[mo-1]+' '+(y+543)+'</span><button type="button" data-mmonth="1" aria-label="เดือนถัดไป"'+(M.month>=M.today.slice(0,7)?' disabled':'')+'>›</button></span></h2>'+
-    '<div class="kpis"><div class="kpi"><b>'+nf(T.tr)+'</b><span>💳 เงินโอน</span></div><div class="kpi"><b>'+nf(T.cash)+'</b><span>💵 ฝากเงินสด</span></div>'+
+  const T=M.total,diff=T.tr+T.cash-T.room;
+  h+='<section class="panel"><h2>สรุปเดือนนี้</h2><div class="kpis"><div class="kpi"><b>'+nf(T.tr)+'</b><span>💳 เงินโอน</span></div><div class="kpi"><b>'+nf(T.cash)+'</b><span>💵 ฝากเงินสด</span></div>'+
     '<div class="kpi"><b>'+nf(T.tr+T.cash)+'</b><span>รวมเข้าบัญชี</span></div><div class="kpi"><b>'+nf(T.room)+'</b><span>ยอดห้องจากสรุปวัน</span></div>'+
     '<div class="kpi"><b style="color:var(--'+(Math.abs(diff)<1?'ok':'out')+')">'+(Math.abs(diff)<1?'ตรง ✓':nf(Math.abs(diff)))+'</b><span>'+(Math.abs(diff)<1?'เข้าบัญชีครบตามสรุปวัน':diff<0?'ยังไม่เข้าบัญชี (บาท)':'เข้าบัญชีเกินสรุปวัน (บาท)')+'</span></div></div>';
   if(M.days.length){h+='<div style="overflow-x:auto;margin-top:10px"><table class="otable"><thead><tr><th>วันที่</th><th>โอน</th><th>ฝากสด</th><th>รวม</th><th>สรุปวัน</th><th>ยังไม่เข้า</th></tr></thead><tbody>'+
     M.days.map(d=>{const t=d.tr+d.cash,df=d.room==null?null:t-d.room;return '<tr><td>'+dShort(d.date)+'</td><td>'+(d.tr?nf(d.tr):'–')+'</td><td>'+(d.cash?nf(d.cash):'–')+'</td><td><b>'+nf(t)+'</b></td><td>'+(d.room==null?'<span class="muted">ยังไม่ส่ง</span>':nf(d.room))+'</td><td style="color:var(--'+(df==null||Math.abs(df)<1?'ok':'out')+')">'+(df==null?'':Math.abs(df)<1?'✓':df<0?nf(-df):'เกิน '+nf(df))+'</td></tr>'}).join('')+'</tbody></table></div>'+
-    '<p class="small muted" style="margin:6px 0 0">ต่างได้ถ้าเงินสดยังไม่ได้ฝาก หรือฝากรวมหลายวัน</p>'}
-  h+='</section><section class="panel"><h2>รายการ ('+M.rows.length+')</h2>'+(M.rows.length?M.rows.map(r=>'<div class="attrow"><span class="t">'+dShort(r.date)+' '+esc(r.time||'')+'</span><span>'+(r.kind==='ฝากเงินสด'?'💵':'💳')+' <b>'+nf(r.amount)+'</b></span><span class="small">'+esc(r.name||'')+(r.room?' · ห้อง '+esc(r.room):'')+(r.ref?' · <span class="muted">'+esc(r.ref)+'</span>':'')+(r.note?' · '+esc(r.note):'')+'</span>'+
-    '<span style="margin-left:auto;display:flex;gap:6px">'+(S.mphotos[r.id]?'<img class="aphoto" src="'+S.mphotos[r.id]+'" alt="สลิป">':'<button class="btn" data-mslip="'+esc(r.id)+'">สลิป</button>')+'<button class="btn" data-mdel="'+esc(r.id)+'">ลบ</button></span></div>').join(''):'<div class="empty small">ยังไม่มีรายการเดือนนี้</div>')+'</section>';
-  return h}
+    '<p class="small muted" style="margin:6px 0 0">ยังไม่เข้า = เงินสดยังไม่ได้ฝาก หรือฝากรวมหลายวัน</p>'}
+  return h+'</section>'}
 view.addEventListener('click',async e=>{if(S.tab!=='money')return;const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.mup){$('#m-files').click();return}
-  if(d.mkind){S.slips[+d.mi].m.kind=d.mkind;render(true);return}
+  if(d.mup){S.upKind=d.mup;$('#m-files').click();return}
   if(d.msave!=null){saveSlip(+d.msave,!!S.slips[+d.msave].dup);return}
   if(d.mdrop!=null){S.slips.splice(+d.mdrop,1);render(true);return}
   if(d.mmonth){const [y,m]=S.M.month.split('-').map(Number),dt=new Date(y,m-1+(+d.mmonth),1);S.mmonth=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');S.M=cache.get('money_'+S.mmonth);render(true);loadM();return}
