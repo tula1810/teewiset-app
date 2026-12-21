@@ -376,7 +376,7 @@ details.panel>summary::before{content:'▸ ';color:var(--muted)}details.panel[op
         <button data-tab="att">เข้า-ออกงาน</button>
         <button data-tab="daily">สรุปวัน</button>
         <button data-tab="expense">ค่าใช้จ่าย</button>
-        <button data-tab="occ" data-exec>OCC</button>
+        <button data-tab="occ" data-admin>OCC</button>
         <button data-tab="pnl" data-exec>กำไร-ขาดทุน</button>
         <button data-tab="money" data-admin>เงินเข้า</button>
         <button data-tab="record">รับเข้า / เบิกออก</button>
@@ -731,7 +731,7 @@ function vCalendar(){
   h+='</div></section>';
   // revenue (server only sends it to ผู้บริหาร)
   if(C.revenue){const R=C.revenue,max=Math.max(1,...R.perDay);
-    h+='<section class="panel"><h2>รายได้ '+TH_FULL[m-1]+' <span class="small muted" style="font-weight:400">เห็นเฉพาะผู้บริหาร</span></h2><div class="kpis">'+
+    h+='<section class="panel"><h2>รายได้ '+TH_FULL[m-1]+' <span class="small muted" style="font-weight:400">เห็นเฉพาะ CEO</span></h2><div class="kpis">'+
       '<div class="kpi"><b>'+R.total.toLocaleString()+'</b><span>รายได้รวม (บาท)</span></div><div class="kpi"><b>'+R.day.toLocaleString()+'</b><span>รายวัน</span></div>'+
       '<div class="kpi"><b>'+R.temp.toLocaleString()+'</b><span>ชั่วคราว</span></div><div class="kpi"><b>'+R.occ+'%</b><span>อัตราเข้าพัก ('+R.roomNights+' ห้อง-คืน)</span></div></div>'+
       '<div class="bars">'+R.perDay.map((v,i)=>{const dd=C.month+'-'+pad(i+1);return '<div class="'+([5,6].includes(wday(dd))?'we':'')+'" style="height:'+Math.round(v/max*100)+'%" title="'+(i+1)+' '+TH_M[m-1]+' · '+v.toLocaleString()+' บาท"></div>'}).join('')+'</div>'+
@@ -1126,7 +1126,7 @@ function vPnl(){
   const P=S.P;if(!P||P.year!==S.pyear)return '<div class="panel empty">กำลังโหลด…</div>';
   const T=P.total,pc=v=>'<b style="color:'+(v<0?'var(--out)':'var(--ok)')+'">'+nf(v)+'</b>';
   let h='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">กำไร-ขาดทุน สาขาท่าเรือ '+P.years.map(y=>'<button class="opt" data-pyear="'+y+'" aria-pressed="'+(y===P.year)+'">'+(y+543)+'</button>').join('')+
-    ' <span class="small muted" style="font-weight:400">เห็นเฉพาะผู้บริหาร</span></h2>';
+    ' <span class="small muted" style="font-weight:400">เห็นเฉพาะ CEO</span></h2>';
   if(T.months){
     h+='<div class="kpis"><div class="kpi"><b>'+nf(T.rev)+'</b><span>รายได้ห้องพัก (บาท)</span></div><div class="kpi"><b>'+nf(T.exp)+'</b><span>ค่าใช้จ่าย</span></div>'+
       '<div class="kpi">'+pc(T.profit)+'<span>กำไร</span></div><div class="kpi"><b>'+T.margin+'%</b><span>อัตรากำไร</span></div><div class="kpi">'+pc(T.avg)+'<span>กำไรเฉลี่ย/เดือน</span></div></div>'+
@@ -1154,7 +1154,7 @@ function vOcc(){
   const O=S.O;if(!O)return '<div class="panel empty">กำลังโหลด…</div>';
   const sel=O.months[Number(O.month.slice(5,7))-1],have=O.months.filter(m=>m.source!=='none'&&m.full);   // ค่าเฉลี่ยใช้เฉพาะเดือนที่ครบ
   let h='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">OCC สาขาท่าเรือ '+O.years.map(y=>'<button class="opt" data-oyear="'+y+'" aria-pressed="'+(y===O.year)+'">'+(y+543)+'</button>').join('')+
-    ' <span class="small muted" style="font-weight:400">เห็นเฉพาะผู้บริหาร</span></h2>';
+    ' <span class="small muted" style="font-weight:400">เห็นเฉพาะ CEO และผู้บริหารระดับสูง</span></h2>';
   if(sel&&sel.source!=='none'){
     h+='<p class="small muted" style="margin:0 0 8px">'+TH_FULL[sel.m-1]+' '+(O.year+543)+' · '+(sel.source==='daily'?'เรียลไทม์จากสรุปรายวัน '+sel.days+'/'+sel.dim+' วัน':'ยอดย้อนหลังจากไฟล์ OCC')+'</p>';
     h+='<div class="kpis"><div class="kpi"><b>'+sel.occN+'%</b><span>OCC ค้างคืน</span></div><div class="kpi"><b>'+sel.occR+'%</b><span>OCC ชั่วคราว</span></div>'+
@@ -1227,7 +1227,7 @@ function render(force){
   $('#me-name').textContent=S.D.me.name+' · '+(S.D.me.title||RL[S.D.me.role]||S.D.me.role);
   document.querySelectorAll('[data-admin]').forEach(b=>b.hidden=!isAdmin());
   document.querySelectorAll('[data-exec]').forEach(b=>b.hidden=lv()<3);
-  if(((S.tab==='occ'||S.tab==='pnl')&&lv()<3)||(S.tab==='money'&&lv()<2))S.tab='calendar';
+  if((S.tab==='pnl'&&lv()<3)||((S.tab==='money'||S.tab==='occ')&&lv()<2))S.tab='calendar';
   if(!isAdmin()&&(S.tab==='settings'||S.tab==='users'))S.tab='record';
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.tab)));
   if(!force&&(S.dirty||(document.activeElement&&view.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')))return;
