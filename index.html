@@ -56,8 +56,8 @@ nav.tabs button{border:0;background:none;padding:7px 14px;border-radius:999px;cu
 nav.tabs button[aria-current="true"]{background:var(--accent);color:var(--accent-ink)}
 nav.tabs{align-items:center}
 nav.tabs button[data-exec],nav.tabs button[data-admin]{display:flex;flex-direction:column;align-items:center;line-height:1.15;padding-block:4px}
-nav.tabs button[data-exec]::after,nav.tabs button[data-admin]::after{content:"ผู้บริหาร";font-size:10px;font-weight:600;letter-spacing:.02em;margin-top:2px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff}
-nav.tabs button[data-admin]::after{content:"ผจก.ขึ้นไป";background:rgba(255,214,102,.28);color:#ffe9a8}
+nav.tabs button[data-exec]::after,nav.tabs button[data-admin]::after{content:"CEO";font-size:10px;font-weight:600;letter-spacing:.02em;margin-top:2px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff}
+nav.tabs button[data-admin]::after{content:"ระดับสูง";background:rgba(255,214,102,.28);color:#ffe9a8}
 header.top nav.tabs button[data-exec][aria-current="true"]::after{background:var(--head1);color:#fff}
 header.top nav.tabs button[data-admin][aria-current="true"]::after{background:#b7791f;color:#fff}
 main{padding-block:16px 48px;display:flex;flex-direction:column;gap:16px}
@@ -487,6 +487,7 @@ document.addEventListener('keydown',e=>{if($('#login').hidden||!$('#lstep1').hid
 const lv=()=>S.D?(S.D.me.level||1):0;
 const isAdmin=()=>lv()>=2;   // ผู้บริหาร และ ตำแหน่งสูง
 const isExec=()=>lv()>=3;
+const RL={'ผู้บริหาร':'CEO','ตำแหน่งสูง':'ผู้บริหารระดับสูง','พนักงาน':'พนักงาน'};   // ชื่อที่แสดง (ค่าในชีตยังเหมือนเดิม)
 const ROLE_NOTE={'ผู้บริหาร':'ทำได้ทุกอย่าง','ตำแหน่งสูง':'ตั้งค่าสินค้า ลบรายการของทุกคน จัดการผู้ใช้ระดับพนักงาน','พนักงาน':'รับ/เบิก นับสต๊อก ดูตาราง ลบได้เฉพาะของตัวเอง'};
 function isLow(it,b){return b<=0||(typeof it.min==='number'&&it.min>0&&b<=it.min)}
 function itemName(id){const it=S.D.items.find(x=>x.id===id);return it?it.name:'(ซ่อนแล้ว)'}
@@ -580,19 +581,19 @@ function userForm(u){
     '<div class="field"><label for="u-pin">'+(isNew?'PIN (4–8 หลัก)':'PIN ใหม่ (เว้นว่าง = ใช้ PIN เดิม)')+'</label><input type="password" inputmode="numeric" id="u-pin" autocomplete="new-password"></div>'+
     '<div class="field"><label for="u-title">ตำแหน่ง</label><input type="text" id="u-title" placeholder="เช่น ผู้จัดการ, ฟร้อน" value="'+esc(u.title||'')+'"></div>'+
     '<div class="field"><label for="u-role">ระดับสิทธิ์</label><select id="u-role">'+
-      (isExec()?['พนักงาน','ตำแหน่งสูง','ผู้บริหาร']:['พนักงาน']).map(r=>'<option'+(u.role===r?' selected':'')+'>'+r+'</option>').join('')+'</select></div>'+
+      (isExec()?['พนักงาน','ตำแหน่งสูง','ผู้บริหาร']:['พนักงาน']).map(r=>'<option value="'+r+'"'+(u.role===r?' selected':'')+'>'+RL[r]+'</option>').join('')+'</select></div>'+
     (isNew?'':'<div class="field"><label for="u-active">สถานะ</label><select id="u-active"><option value="1"'+(u.active?' selected':'')+'>ใช้งาน</option><option value="0"'+(u.active?'':' selected')+'>ปิดการใช้งาน</option></select></div>')+
     '<button class="btn" data-ucancel>ยกเลิก</button><button class="btn ok" id="u-save" data-old="'+esc(isNew?'':u.name)+'">บันทึก</button></div></div>';
 }
 function vUsers(){
   const us=S.D.users||[];
   let h='<section class="panel"><h2>ผู้ใช้และ PIN</h2><details class="hint"><summary>ระดับสิทธิ์คืออะไร?</summary><div class="small muted" style="display:grid;gap:2px">'+
-    ['ผู้บริหาร','ตำแหน่งสูง','พนักงาน'].map(r=>'<span><b>'+r+'</b>: '+ROLE_NOTE[r]+'</span>').join('')+
+    ['ผู้บริหาร','ตำแหน่งสูง','พนักงาน'].map(r=>'<span><b>'+RL[r]+'</b>: '+ROLE_NOTE[r]+'</span>').join('')+
     '<span>เปลี่ยน PIN หรือปิดการใช้งาน จะทำให้คนนั้นต้องเข้าระบบใหม่ทุกเครื่อง</span></div></details>';
   const order={'ผู้บริหาร':0,'ตำแหน่งสูง':1,'พนักงาน':2};
   for(const u of us.slice().sort((a,b)=>order[a.role]-order[b.role])){
     const can=isExec()||u.role==='พนักงาน';
-    h+='<div class="user'+(u.active?'':' off')+'"><span class="nm">'+esc(u.name)+(u.title?' <span class="small muted">· '+esc(u.title)+'</span>':'')+(u.name===S.D.me.name?' <span class="small muted">(คุณ)</span>':'')+'</span><span class="role">'+esc(u.role)+'</span>'+
+    h+='<div class="user'+(u.active?'':' off')+'"><span class="nm">'+esc(u.name)+(u.title?' <span class="small muted">· '+esc(u.title)+'</span>':'')+(u.name===S.D.me.name?' <span class="small muted">(คุณ)</span>':'')+'</span><span class="role">'+esc(RL[u.role]||u.role)+'</span>'+
       (u.active?'':'<span class="small muted">ปิดใช้งาน</span>')+(can?'<button class="btn" data-uedit="'+esc(u.name)+'">แก้ไข</button>':'')+'</div>';
     if(S.editUser===u.name)h+=userForm(u);
   }
@@ -1091,7 +1092,7 @@ function vMoney(){
     '<span style="margin-left:auto;display:flex;gap:6px">'+(S.mphotos[r.id]?'<img class="aphoto" src="'+S.mphotos[r.id]+'" alt="สลิป">':'<button class="btn" data-mslip="'+esc(r.id)+'">สลิป</button>')+'<button class="btn" data-mdel="'+esc(r.id)+'">ลบ</button></span></div>';
   let h='<input type="file" id="m-files" accept="image/*" multiple hidden>';
   const ym=(M&&M.month)||S.mmonth||'',[y,mo]=ym?ym.split('-').map(Number):[0,0];
-  if(M)h+='<div class="panel" style="padding:8px 14px"><span class="mnav"><button type="button" data-mmonth="-1" aria-label="เดือนก่อน">‹</button><b>เงินเข้า '+TH_FULL[mo-1]+' '+(y+543)+'</b><button type="button" data-mmonth="1" aria-label="เดือนถัดไป"'+(M.month>=M.today.slice(0,7)?' disabled':'')+'>›</button></span> <span class="small muted">· เห็นเฉพาะผู้บริหาร และ ผจก./รองผจก.</span></div>';
+  if(M)h+='<div class="panel" style="padding:8px 14px"><span class="mnav"><button type="button" data-mmonth="-1" aria-label="เดือนก่อน">‹</button><b>เงินเข้า '+TH_FULL[mo-1]+' '+(y+543)+'</b><button type="button" data-mmonth="1" aria-label="เดือนถัดไป"'+(M.month>=M.today.slice(0,7)?' disabled':'')+'>›</button></span> <span class="small muted">· เห็นเฉพาะ CEO และผู้บริหารระดับสูง</span></div>';
   ['โอน','ฝากเงินสด'].forEach((k,n)=>{const [ic,tt,sub]=K[k],rs=M?M.rows.filter(r=>(r.kind==='ฝากเงินสด'?'ฝากเงินสด':'โอน')===k):[],tot=rs.reduce((a,r)=>a+r.amount,0);
     h+='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+(n+1)+'. '+ic+' '+tt+' <span class="small muted" style="font-weight:400">'+sub+'</span></h2>'+
       '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="mf"><span>📅 เงินของวันที่</span><input type="date" data-upday="'+k+'" value="'+esc((S.upDate||{})[k]||(M&&M.today)||'')+'"'+(M?' max="'+M.today+'"':'')+'></label>'+
@@ -1223,7 +1224,7 @@ view.addEventListener('click',async e=>{if(S.tab!=='ai')return;const b=e.target.
 function render(force){
   if(!S.D)return;
   $('#m-label').textContent=thM(S.month);
-  $('#me-name').textContent=S.D.me.name+' · '+(S.D.me.title||S.D.me.role);
+  $('#me-name').textContent=S.D.me.name+' · '+(S.D.me.title||RL[S.D.me.role]||S.D.me.role);
   document.querySelectorAll('[data-admin]').forEach(b=>b.hidden=!isAdmin());
   document.querySelectorAll('[data-exec]').forEach(b=>b.hidden=lv()<3);
   if(((S.tab==='occ'||S.tab==='pnl')&&lv()<3)||(S.tab==='money'&&lv()<2))S.tab='calendar';
