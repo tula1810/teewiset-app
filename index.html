@@ -369,7 +369,7 @@ details.panel>summary::before{content:'▸ ';color:var(--muted)}details.panel[op
           <button id="m-next" aria-label="เดือนถัดไป">›</button>
         </div>
       </div>
-      <div class="bar" style="padding-block:0 6px"><div class="me"><span id="me-name"></span><button class="linkbtn" id="b-refresh">รีเฟรช</button><button class="linkbtn" id="b-snow" hidden aria-label="เปิด/ปิดหิมะ">❄</button><button class="linkbtn" id="b-logout">ออกจากระบบ</button></div></div>
+      <div class="bar" style="padding-block:0 6px"><div class="me"><span id="me-name"></span><button class="linkbtn" id="b-refresh">รีเฟรช</button><button class="linkbtn" id="b-line">ผูก LINE</button><button class="linkbtn" id="b-snow" hidden aria-label="เปิด/ปิดหิมะ">❄</button><button class="linkbtn" id="b-logout">ออกจากระบบ</button></div></div>
       <nav class="tabs" id="tabs">
         <button data-tab="calendar">ปฏิทิน</button>
         <button data-tab="booking">การจอง</button>
@@ -384,7 +384,7 @@ details.panel>summary::before{content:'▸ ';color:var(--muted)}details.panel[op
         <button data-tab="report">ตารางประจำเดือน</button>
         <button data-tab="settings" data-admin>ตั้งค่าสินค้า</button>
         <button data-tab="users" data-admin>ผู้ใช้และ PIN</button>
-        <button data-tab="ai">ผู้ช่วย AI</button>
+        <button data-tab="ai" data-owner hidden>ผู้ช่วย AI</button>
       </nav>
     </div>
   </header>
@@ -1187,7 +1187,7 @@ async function loadO(quiet){const k=S.oyear+'_'+S.omonth;if(S.oloading===k)retur
   catch(e){if(e.message&&!quiet)toast(e.message)}finally{if(S.oloading===k)S.oloading=null}}
 
 /* ---------- ผู้ช่วย AI (LINE OA) ---------- */
-async function loadAI(){try{S.AI=await call('aiMe',{},true);if(lv()>=3)S.AIC=await call('aiConfig',{},true)}catch(e){toast(e.message)}if(S.tab==='ai')render(true)}
+async function loadAI(){try{S.AI=await call('aiMe',{},true);if(S.D&&S.D.owner)S.AIC=await call('aiConfig',{},true)}catch(e){toast(e.message)}if(S.tab==='ai')render(true)}
 function vAi(){
   const M=S.AI,C=S.AIC;let h='<section class="panel"><h2>เชื่อม LINE กับบัญชีของคุณ</h2>';
   if(!M)return h+'<p class="muted">กำลังโหลด…</p></section>';
@@ -1196,7 +1196,7 @@ function vAi(){
   h+='<button class="btn" data-ai="code">'+(M.linked?'ผูกเครื่องใหม่':'ขอรหัสผูกบัญชี')+'</button>';
   if(!M.ready)h+='<p class="muted small">ผู้บริหารยังตั้งค่า LINE / AI ไม่ครบ</p>';
   h+='<p class="muted small">AI ตอบเฉพาะพนักงานที่ผูกบัญชีแล้ว ข้อความจากแขกบอทจะไม่ตอบ · พิมพ์ "ล้าง" เพื่อเริ่มคุยใหม่</p></section>';
-  if(lv()<3)return h;
+  if(!(S.D&&S.D.owner))return h;
   if(!C)return h+'<section class="panel"><p class="muted">กำลังโหลดการตั้งค่า…</p></section>';
   h+='<section class="panel"><h2>ตั้งค่า LINE + AI <small class="muted">(ผู้บริหาร)</small></h2>'+
     '<p>LINE Channel access token: '+(C.lineSet?'✅ ใส่แล้ว':'❌ ยังไม่ใส่')+'</p><input id="ai-line" type="password" autocomplete="off" placeholder="วางรหัสใหม่ที่นี่ (ไม่ต้องใส่ถ้าไม่เปลี่ยน)" style="width:100%">'+
@@ -1227,6 +1227,7 @@ function render(force){
   $('#me-name').textContent=S.D.me.name+' · '+(S.D.me.title||RL[S.D.me.role]||S.D.me.role);
   document.querySelectorAll('[data-admin]').forEach(b=>b.hidden=!isAdmin());
   document.querySelectorAll('[data-exec]').forEach(b=>b.hidden=lv()<3);
+  document.querySelectorAll('[data-owner]').forEach(b=>b.hidden=!(S.D&&S.D.owner));
   if((S.tab==='pnl'&&lv()<3)||((S.tab==='money'||S.tab==='occ')&&lv()<2))S.tab='calendar';
   if(!isAdmin()&&(S.tab==='settings'||S.tab==='users'))S.tab='record';
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.tab)));
@@ -1255,6 +1256,7 @@ let leaveArmed=false;
 function confirmLeave(){if(leaveArmed){leaveArmed=false;S.dirty=false;return true}leaveArmed=true;toast('ยังไม่ได้บันทึก กดอีกครั้งเพื่อออกโดยไม่บันทึก');setTimeout(()=>leaveArmed=false,4000);return false}
 $('#m-prev').onclick=()=>goMonth(monthAdd(S.month,-1));
 $('#m-next').onclick=()=>goMonth(monthAdd(S.month,1));
+$('#b-line').onclick=()=>{S.tab='ai';document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-current',x.dataset.tab==='ai'?'true':'false'));render()};
 $('#b-refresh').onclick=()=>{S.dirty=false;load();if(S.tab==='booking')loadB();if(S.tab==='calendar')loadC()};
 $('#b-logout').onclick=async()=>{try{await call('logout',{})}catch(e){}showLogin('')};
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;if(S.dirty&&!confirmLeave())return;
