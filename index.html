@@ -377,7 +377,7 @@ details.panel>summary::before{content:'▸ ';color:var(--muted)}details.panel[op
         <button data-tab="daily">สรุปวัน</button>
         <button data-tab="expense">ค่าใช้จ่าย</button>
         <button data-tab="occ" data-admin>OCC</button>
-        <button data-tab="pnl" data-exec>กำไร-ขาดทุน</button>
+        <button data-tab="pnl" data-exec>กำไร-ขาดทุน</button><button data-tab="pay" data-exec>เงินเดือน</button>
         <button data-tab="money" data-admin>เงินเข้า</button>
         <button data-tab="record">รับเข้า / เบิกออก</button>
         <button data-tab="count">นับสต๊อก</button>
@@ -403,7 +403,7 @@ details.panel>summary::before{content:'▸ ';color:var(--muted)}details.panel[op
       .then(function(r){if(!r.ok)throw new Error('ระบบขัดข้อง ('+r.status+') ลองใหม่อีกครั้ง');return r.json()})
       .then(function(d){clearTimeout(tm);ok(d)},function(e){clearTimeout(tm);fail(e&&e.name==='AbortError'?new Error('ระบบตอบช้า ลองกดใหม่อีกครั้ง (ถ้าเป็นการบันทึก ให้เช็คก่อนว่าบันทึกไปแล้วหรือยัง)'):(e&&/fetch|network|load/i.test(e.message)?new Error('เน็ตหลุด ลองใหม่อีกครั้ง'):e))})}};return o}
   /* เช็คเวอร์ชันใหม่: กลับมาเปิดแอป / ทุก 5 นาที ถ้ามีเวอร์ชันใหม่จะโหลดหน้าใหม่ให้เอง */
-  var APPV='tw-v49';window.__twV=APPV;
+  var APPV='tw-v50';window.__twV=APPV;
   window.__twCheck=function(force){return fetch('sw.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/C='([^']+)'/);
     if(m&&m[1]!==APPV){if(window.__twBusy&&window.__twBusy()&&!force)return;try{var l=+sessionStorage.getItem('twrl')||0;if(Date.now()-l<60000)return;sessionStorage.setItem('twrl',Date.now())}catch(e){}try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(function(g){g&&g.update()})}catch(e){}window.__twBeforeReload&&window.__twBeforeReload();location.reload()}}).catch(function(){})};
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')window.__twCheck()});
@@ -1139,6 +1139,43 @@ view.addEventListener('change',e=>{if(e.target.id==='m-files'&&e.target.files.le
 async function loadP(quiet){const y=S.pyear;if(S.ploading===y)return;S.ploading=y;
   try{const r=await call('pnl',{year:y},quiet);cache.set('pnl_'+r.year,r);if(r.year!==S.pyear)return;S.P=r;S.Pok=r.year;if(S.tab==='pnl')render(true)}
   catch(e){if(e.message&&!quiet)toast(e.message)}finally{if(S.ploading===y)S.ploading=null}}
+/* ===== เงินเดือน (CEO) ===== */
+S.Y=null;S.ymonth=null;S.yopen={};
+async function loadY(quiet){const m=S.ymonth||(S.D&&S.D.today||localToday()).slice(0,7);if(S.yloading===m)return;S.yloading=m;
+  try{const r=await call('pay',{month:m},quiet);S.Y=r;S.ymonth=r.month;if(S.tab==='pay')render(true)}
+  catch(e){if(!quiet)toast(e.message)}finally{if(S.yloading===m)S.yloading=null}}
+function vPay(){
+  const Y=S.Y;if(!Y)return '<div class="panel empty">กำลังโหลด…</div>';
+  const [y,mo]=Y.month.split('-').map(Number),dl=d=>Number(d.slice(8))+'/'+Number(d.slice(5,7)),lst=a=>a.map(x=>dl(x.date)+(x.mins?' ('+x.mins+' น.)':'')+(x.type?' ('+x.type+')':'')).join(', ');
+  let h='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="btn" data-ymon="-1">‹</button> เงินเดือน '+TH_M[mo-1]+' '+(y+543)+' <button class="btn" data-ymon="1">›</button> <span class="small muted" style="font-weight:400">เห็นเฉพาะ CEO</span></h2>'+
+    '<details class="hint"><summary>คิดยังไง?</summary><div class="small muted" style="display:grid;gap:2px"><span>ค่าแรงต่อวัน = เงินเดือน ÷ 30 · นับถึงเมื่อวาน</span><span>สายเกิน '+Y.grace+' นาที = นับครั้ง ไม่หักเงิน · สายเกินครึ่งกะ = หักครึ่งวัน</span><span>ออกก่อนเวลา = หัก '+Y.rate+' บาท/ชม. (คิดตามนาที)</span><span>ไม่มาและไม่มีใบลาอนุมัติ = หัก 1 วัน · ใบลารอตรวจยังไม่หัก</span><span>วันหยุดประจำ ให้พนักงานแจ้งลาเป็น "วันหยุด" ไม่งั้นนับเป็นขาด</span></div></details>'+
+    '<div class="kpis"><div class="kpi"><b>'+nf(Y.total.salary)+'</b><span>เงินเดือนรวม</span></div><div class="kpi"><b>'+nf(Y.total.net)+'</b><span>ต้องจ่ายจริง</span></div></div></section>';
+  Y.list.forEach((p,i)=>{const D=p.ded,dsum=D.absent+D.half+D.early,lvs=Object.keys(p.leave).map(k=>k+' '+p.leave[k]).join(' · ');
+    h+='<section class="panel"><div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 style="margin:0">'+esc(p.name)+'</h2><span class="small muted">'+esc(p.title||'')+'</span><b style="margin-left:auto;font-size:20px">'+nf(p.net)+' บาท</b></div>'+
+      (p.salary?'':'<div class="small bad">ยังไม่ได้ใส่เงินเดือน</div>')+
+      '<div class="kpis"><div class="kpi"><b>'+p.workDays+'</b><span>วันทำงาน</span></div><div class="kpi"><b>'+p.late.length+'</b><span>สาย (ครั้ง)</span></div><div class="kpi"><b>'+p.half.length+'</b><span>สายครึ่งวัน</span></div><div class="kpi"><b>'+p.absent.length+'</b><span>ขาด (วัน)</span></div><div class="kpi"><b>'+(Math.round(p.earlyMins/6)/10)+'</b><span>ออกก่อน (ชม.)</span></div></div>'+
+      '<div class="small" style="display:grid;gap:3px;margin-top:6px">'+
+      '<span>เงินเดือน <b>'+nf(p.salary)+'</b>'+(D.absent?' · หักขาด −'+nf(D.absent):'')+(D.half?' · หักสายครึ่งวัน −'+nf(D.half):'')+(D.early?' · หักออกก่อน −'+nf(D.early):'')+(p.adjSum?' · ปรับ '+(p.adjSum>0?'+':'−')+nf(Math.abs(p.adjSum)):'')+' = <b>'+nf(p.net)+'</b></span>'+
+      (p.late.length?'<span class="muted">สาย: '+lst(p.late)+'</span>':'')+(p.half.length?'<span class="muted">สายครึ่งวัน: '+lst(p.half)+'</span>':'')+
+      (p.absent.length?'<span class="bad">ขาด: '+lst(p.absent)+'</span>':'')+(p.early.length?'<span class="muted">ออกก่อน: '+lst(p.early)+'</span>':'')+
+      (p.pending.length?'<span class="bad">⚠ ใบลารอตรวจ (ยังไม่หัก): '+lst(p.pending)+'</span>':'')+(p.noout.length?'<span class="muted">ไม่ลงเวลาออก: '+lst(p.noout)+'</span>':'')+
+      (lvs?'<span class="muted">ลาอนุมัติ: '+esc(lvs)+'</span>':'')+
+      p.adj.map(a=>'<span>ปรับ '+(a.amount>0?'+':'−')+nf(Math.abs(a.amount))+' · '+esc(a.reason)+' <button class="linkbtn" data-yadjdel="'+i+'_'+a.row+'">ลบ</button></span>').join('')+'</div>'+
+      '<details'+(S.yopen[p.name]?' open':'')+' data-yopen="'+esc(p.name)+'"><summary class="small">แก้เงินเดือน / ปรับยอด</summary><div class="mgrid" style="margin-top:6px">'+
+      '<label class="mf"><span>เงินเดือน (บาท)</span><input type="number" inputmode="decimal" min="0" id="ys-'+i+'" value="'+(p.salary||'')+'"></label>'+
+      '<label class="mf"><span>เริ่มงาน</span><input type="date" id="yd-'+i+'" value="'+esc(p.start||'')+'"></label>'+
+      '<div style="grid-column:1/-1"><button class="btn ok" data-ysave="'+i+'">บันทึกเงินเดือน</button></div>'+
+      '<label class="mf"><span>ปรับยอดเดือนนี้ (ติดลบ = หัก)</span><input type="number" inputmode="decimal" id="ya-'+i+'"></label>'+
+      '<label class="mf"><span>เหตุผล</span><input id="yr-'+i+'" placeholder="เช่น โบนัส, เบิกล่วงหน้า"></label>'+
+      '<div style="grid-column:1/-1"><button class="btn" data-yadj="'+i+'">เพิ่มรายการปรับ</button></div></div></details></section>'});
+  if(!Y.list.length)h+='<div class="panel empty">ยังไม่มีพนักงาน</div>';
+  return h}
+view.addEventListener('click',async e=>{if(S.tab!=='pay'||!S.Y)return;const b=e.target.closest('button');if(!b)return;const d=b.dataset,Y=S.Y;
+  if(d.ymon){const [y,m]=Y.month.split('-').map(Number),t=new Date(Date.UTC(y,m-1+Number(d.ymon),1));S.ymonth=t.toISOString().slice(0,7);S.Y=null;render(true);loadY();return}
+  if(d.ysave!=null){const p=Y.list[+d.ysave];try{S.Y=await call('paySave',{name:p.name,salary:$('#ys-'+d.ysave).value,start:$('#yd-'+d.ysave).value,month:Y.month});toast('✓ บันทึกแล้ว');render(true)}catch(err){toast(err.message)}return}
+  if(d.yadj!=null){const p=Y.list[+d.yadj];try{S.Y=await call('payAdj',{name:p.name,amount:$('#ya-'+d.yadj).value,reason:$('#yr-'+d.yadj).value,month:Y.month});toast('✓ เพิ่มแล้ว');render(true)}catch(err){toast(err.message)}return}
+  if(d.yadjdel){const [i,row]=d.yadjdel.split('_'),p=Y.list[+i];if(!confirm('ลบรายการปรับนี้?'))return;try{S.Y=await call('payAdj',{name:p.name,del:row,month:Y.month});render(true)}catch(err){toast(err.message)}return}});
+view.addEventListener('toggle',e=>{const t=e.target;if(t.dataset&&t.dataset.yopen!=null)S.yopen[t.dataset.yopen]=t.open},true);
 function vPnl(){
   const P=S.P;if(!P||P.year!==S.pyear)return '<div class="panel empty">กำลังโหลด…</div>';
   const T=P.total,pc=v=>'<b style="color:'+(v<0?'var(--out)':'var(--ok)')+'">'+nf(v)+'</b>';
@@ -1245,14 +1282,15 @@ function render(force){
   document.querySelectorAll('[data-admin]').forEach(b=>b.hidden=!isAdmin());
   document.querySelectorAll('[data-exec]').forEach(b=>b.hidden=lv()<3);
   document.querySelectorAll('[data-owner]').forEach(b=>b.hidden=!(S.D&&S.D.owner));
-  if((S.tab==='pnl'&&lv()<3)||((S.tab==='money'||S.tab==='occ')&&lv()<2))S.tab='calendar';
+  if(((S.tab==='pnl'||S.tab==='pay')&&lv()<3)||((S.tab==='money'||S.tab==='occ')&&lv()<2))S.tab='calendar';
   if(!isAdmin()&&(S.tab==='settings'||S.tab==='users'))S.tab='record';
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.tab)));
   if(!force&&(S.dirty||(document.activeElement&&view.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')))return;
   const sy=window.scrollY;
-  document.querySelector('.month').hidden=['booking','calendar','att','daily','occ','expense','pnl','ai','money'].indexOf(S.tab)>=0;
+  document.querySelector('.month').hidden=['booking','calendar','att','daily','occ','expense','pnl','pay','ai','money'].indexOf(S.tab)>=0;
   if(S.tab==='daily'&&S.Dyok!==S.dydate)loadDy();
   if(S.tab==='money'&&(!S.M||S.M.month!==S.mmonth))loadM();
+  if(S.tab==='pay'&&(!S.Y||S.Y.month!==S.ymonth)&&!S.yloading)loadY();
   if(S.tab==='pnl'&&S.Pok!==S.pyear){if(!S.P||S.P.year!==S.pyear){const c=cache.get('pnl_'+S.pyear);if(c)S.P=c}loadP()}
   if(S.tab==='expense'&&S.Eok!==S.emonth){if(!S.E||S.E.month!==S.emonth){const c=cache.get('exp_'+S.emonth);S.E=c?ePend(c):null;if(c)S.Eraw=c}loadE()}
   if(S.tab==='occ'&&S.Ook!==S.oyear+'_'+S.omonth){if(!S.O||S.O.year!==S.oyear||S.O.month!==S.omonth){const c=cache.get('occ_'+S.oyear+'_'+S.omonth);if(c)S.O=c}loadO()}
@@ -1261,7 +1299,7 @@ function render(force){
   if(S.tab==='calendar'&&(!S.C||S.C.month!==S.cmonth)){const c=cache.get('cal_'+S.cmonth);if(c)S.C=c;if(!cInflight[S.cmonth])loadC()}
   if(S.tab==='daily')setTimeout(()=>{if(S.dyf&&S.Dy)dyRefreshTotals()},0);
   if(S.tab==='ai'&&!S.AIok){S.AIok=1;loadAI()}
-  view.innerHTML=S.tab==='ai'?vAi():S.tab==='money'?vMoney():S.tab==='pnl'?vPnl():S.tab==='expense'?vExp():S.tab==='daily'?vDaily():S.tab==='occ'?vOcc():S.tab==='att'?vAtt():S.tab==='calendar'?vCalendar():S.tab==='booking'?vBooking():S.tab==='count'?vCount():S.tab==='report'?vReport():S.tab==='settings'?vSettings():S.tab==='users'?vUsers():vRecord();
+  view.innerHTML=S.tab==='pay'?vPay():S.tab==='ai'?vAi():S.tab==='money'?vMoney():S.tab==='pnl'?vPnl():S.tab==='expense'?vExp():S.tab==='daily'?vDaily():S.tab==='occ'?vOcc():S.tab==='att'?vAtt():S.tab==='calendar'?vCalendar():S.tab==='booking'?vBooking():S.tab==='count'?vCount():S.tab==='report'?vReport():S.tab==='settings'?vSettings():S.tab==='users'?vUsers():vRecord();
   window.scrollTo(0,sy);
   const q=$('#f-qty');if(q)q.focus({preventScroll:true});
 }
@@ -1280,7 +1318,7 @@ window.__twBeforeReload=()=>{try{sessionStorage.setItem('tw_tab',S.tab)}catch(e)
 $('#b-refresh').onclick=()=>{const pending=(S.slips&&S.slips.length)||S.bform||S.dirty;
   if(!pending){window.__twBeforeReload();$('#busy').hidden=false;location.reload();return}
   toast('มีรายการที่ยังไม่บันทึก · ดึงข้อมูลใหม่โดยไม่ล้างรายการค้าง');load();
-  const m={booking:loadB,calendar:loadC,money:()=>{S.M=null;loadM()},att:loadA,daily:loadDy,expense:loadE,pnl:loadP,occ:loadO};
+  const m={booking:loadB,calendar:loadC,money:()=>{S.M=null;loadM()},att:loadA,daily:loadDy,expense:loadE,pnl:loadP,occ:loadO,pay:()=>{S.Y=null;loadY()}};
   try{m[S.tab]&&m[S.tab]()}catch(e){}};
 $('#b-logout').onclick=async()=>{try{await call('logout',{})}catch(e){}showLogin('')};
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;if(S.dirty&&!confirmLeave())return;
