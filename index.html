@@ -403,9 +403,9 @@ details.panel>summary::before{content:'▸ ';color:var(--muted)}details.panel[op
       .then(function(r){if(!r.ok)throw new Error('ระบบขัดข้อง ('+r.status+') ลองใหม่อีกครั้ง');return r.json()})
       .then(function(d){clearTimeout(tm);ok(d)},function(e){clearTimeout(tm);fail(e&&e.name==='AbortError'?new Error('ระบบตอบช้า ลองกดใหม่อีกครั้ง (ถ้าเป็นการบันทึก ให้เช็คก่อนว่าบันทึกไปแล้วหรือยัง)'):(e&&/fetch|network|load/i.test(e.message)?new Error('เน็ตหลุด ลองใหม่อีกครั้ง'):e))})}};return o}
   /* เช็คเวอร์ชันใหม่: กลับมาเปิดแอป / ทุก 5 นาที ถ้ามีเวอร์ชันใหม่จะโหลดหน้าใหม่ให้เอง */
-  var APPV='tw-v47';window.__twV=APPV;
+  var APPV='tw-v48';window.__twV=APPV;
   window.__twCheck=function(force){return fetch('sw.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/C='([^']+)'/);
-    if(m&&m[1]!==APPV){if(window.__twBusy&&window.__twBusy()&&!force)return;try{var l=+sessionStorage.getItem('twrl')||0;if(Date.now()-l<60000)return;sessionStorage.setItem('twrl',Date.now())}catch(e){}try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(function(g){g&&g.update()})}catch(e){}location.reload()}}).catch(function(){})};
+    if(m&&m[1]!==APPV){if(window.__twBusy&&window.__twBusy()&&!force)return;try{var l=+sessionStorage.getItem('twrl')||0;if(Date.now()-l<60000)return;sessionStorage.setItem('twrl',Date.now())}catch(e){}try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(function(g){g&&g.update()})}catch(e){}window.__twBeforeReload&&window.__twBeforeReload();location.reload()}}).catch(function(){})};
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')window.__twCheck()});
   setInterval(function(){if(document.visibilityState==='visible')window.__twCheck()},300000);
   window.google={script:{run:new Proxy({},{get:function(_,k){return runner()[k]}})}};
@@ -431,7 +431,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 const cache={get(k){try{const v=localStorage.getItem('twc_'+k);return v?JSON.parse(v):null}catch(e){return null}},
   set(k,v){try{localStorage.setItem('twc_'+k,JSON.stringify(v))}catch(e){try{cache.clear()}catch(_){}}},
   clear(){try{Object.keys(localStorage).filter(k=>k.indexOf('twc_')===0).forEach(k=>localStorage.removeItem(k))}catch(e){}}};
-const S={token:store.get('tw_token'),D:null,tab:'calendar',emonth:localToday().slice(0,7),month:localToday().slice(0,7),date:localToday(),
+const S={token:store.get('tw_token'),D:null,tab:(()=>{try{const t=sessionStorage.getItem('tw_tab');sessionStorage.removeItem('tw_tab');return t||'calendar'}catch(e){return 'calendar'}})(),emonth:localToday().slice(0,7),month:localToday().slice(0,7),date:localToday(),
   q:'',open:null,round:'mid',dirty:false,confirmDel:null,editUser:null,pin:'',busy:0,
   B:null,bdate:localToday(),bform:null,bloading:false,bbusy:null,
   C:null,cmonth:localToday().slice(0,7),csel:localToday(),cloading:false,
@@ -1273,7 +1273,13 @@ $('#m-prev').onclick=()=>goMonth(monthAdd(S.month,-1));
 $('#m-next').onclick=()=>goMonth(monthAdd(S.month,1));
 $('#b-line').onclick=()=>{S.tab='ai';document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-current',x.dataset.tab==='ai'?'true':'false'));render()};
 window.__twBusy=()=>S.dirty||S.busy>0;
-$('#b-refresh').onclick=()=>{window.__twCheck&&window.__twCheck(true);S.dirty=false;load();if(S.tab==='booking')loadB();if(S.tab==='calendar')loadC()};
+window.__twBeforeReload=()=>{try{sessionStorage.setItem('tw_tab',S.tab)}catch(e){}};
+/* รีเฟรช = โหลดหน้าใหม่ทั้งหมด (ได้ข้อมูลล่าสุด + แอปเวอร์ชันล่าสุด) อยู่แท็บเดิม · ถ้ามีงานค้างที่ยังไม่บันทึก จะดึงข้อมูลใหม่โดยไม่ล้างงานค้าง */
+$('#b-refresh').onclick=()=>{const pending=(S.slips&&S.slips.length)||S.bform||S.dirty;
+  if(!pending){window.__twBeforeReload();$('#busy').hidden=false;location.reload();return}
+  toast('มีรายการที่ยังไม่บันทึก · ดึงข้อมูลใหม่โดยไม่ล้างรายการค้าง');load();
+  const m={booking:loadB,calendar:loadC,money:()=>{S.M=null;loadM()},att:loadA,daily:loadDy,expense:loadE,pnl:loadP,occ:loadO};
+  try{m[S.tab]&&m[S.tab]()}catch(e){}};
 $('#b-logout').onclick=async()=>{try{await call('logout',{})}catch(e){}showLogin('')};
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;if(S.dirty&&!confirmLeave())return;
   S.tab=b.dataset.tab;S.open=null;S.confirmDel=null;S.editUser=null;S.dirty=false;render(true);if(S.tab==='calendar'&&S.C&&!cInflight[S.cmonth])loadC();if(S.tab==='booking'&&S.B&&!S.bform&&!S.bloading)loadB()});
