@@ -403,7 +403,7 @@ details.panel>summary::before{content:'▸ ';color:var(--muted)}details.panel[op
       .then(function(r){if(!r.ok)throw new Error('ระบบขัดข้อง ('+r.status+') ลองใหม่อีกครั้ง');return r.json()})
       .then(function(d){clearTimeout(tm);ok(d)},function(e){clearTimeout(tm);fail(e&&e.name==='AbortError'?new Error('ระบบตอบช้า ลองกดใหม่อีกครั้ง (ถ้าเป็นการบันทึก ให้เช็คก่อนว่าบันทึกไปแล้วหรือยัง)'):(e&&/fetch|network|load/i.test(e.message)?new Error('เน็ตหลุด ลองใหม่อีกครั้ง'):e))})}};return o}
   /* เช็คเวอร์ชันใหม่: กลับมาเปิดแอป / ทุก 5 นาที ถ้ามีเวอร์ชันใหม่จะโหลดหน้าใหม่ให้เอง */
-  var APPV='tw-v46';window.__twV=APPV;
+  var APPV='tw-v47';window.__twV=APPV;
   window.__twCheck=function(force){return fetch('sw.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/C='([^']+)'/);
     if(m&&m[1]!==APPV){if(window.__twBusy&&window.__twBusy()&&!force)return;try{var l=+sessionStorage.getItem('twrl')||0;if(Date.now()-l<60000)return;sessionStorage.setItem('twrl',Date.now())}catch(e){}try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(function(g){g&&g.update()})}catch(e){}location.reload()}}).catch(function(){})};
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')window.__twCheck()});
@@ -1079,14 +1079,14 @@ async function addSlips(files){
   const items=[...files].map(f=>{const it={st:'อ่าน…',f:f,m:{kind:kind,fordate:fd,amount:'',date:(S.M&&S.M.today)||'',time:'',name:'',bank:'',ref:'',room:'',note:''}};S.slips.push(it);return it});render(true);
   const one=async it=>{const f=it.f;delete it.f;
     try{it.thumb=await shrinkPhoto(f);render(true);const big=await readImg(f);
-      const r=await call('moneyRead',{photo:big},true);
+      let r;for(let k=0;;k++){try{r=await call('moneyRead',{photo:big},true);break}catch(e){if(k>=2)throw e;it.st='คิวยาว รอสักครู่…';render(true);await new Promise(z=>setTimeout(z,3000*(k+1)))}}
       Object.assign(it.m,{amount:r.amount||'',date:r.date||it.m.date,time:r.time,name:r.name,bank:r.bank,ref:r.ref});
       it.st=r.ok?'':'อ่านไม่ชัด กรุณาตรวจ/กรอกเอง'}
     catch(e){it.st='อ่านไม่ได้: '+e.message}
     render(true)};
-  /* อ่านพร้อมกันทีละ 4 รูป เร็วกว่าอ่านทีละรูปหลายเท่า */
-  const q=items.slice();await Promise.all(Array.from({length:Math.min(4,q.length)},async()=>{while(q.length)await one(q.shift())}))}
-async function saveAllSlips(){for(let i=S.slips.length-1;i>=0;i--){const it=S.slips[i];if(it&&!it.busy&&it.st!=='อ่าน…'&&!it.dup&&!refClash(i))await saveSlip(i)}}
+  /* อ่านพร้อมกันทีละ 10 รูป (สูงสุด 100 รูป) เร็วกว่าอ่านทีละรูปหลายเท่า */
+  const q=items.slice();await Promise.all(Array.from({length:Math.min(10,q.length)},async()=>{while(q.length)await one(q.shift())}))}
+async function saveAllSlips(){for(let i=S.slips.length-1;i>=0;i--){const it=S.slips[i];if(it&&!it.busy&&!/อ่าน…|รอสักครู่/.test(it.st||'')&&!it.dup&&!refClash(i))await saveSlip(i)}}
 function refClash(i){const m=S.slips[i]&&S.slips[i].m;if(!m||!m.ref)return false;return S.slips.some((o,j)=>j!==i&&o.m.ref===m.ref&&Number(o.m.amount)!==Number(m.amount))}
 async function saveSlip(i,force){const it=S.slips[i];if(!it||it.busy)return;it.busy=true;render(true);
   try{const r=await call('moneySave',{m:it.m,photo:it.thumb||'',force:!!force});
@@ -1100,7 +1100,7 @@ function vMoney(){
       (it.st?'<div class="small '+(/ไม่/.test(it.st)?'bad':'muted')+'">'+esc(it.st)+'</div>':'')+
       '<div class="mgrid">'+f('fordate','📅 เงินของวันที่','date','grid-column:1/-1')+f('amount','จำนวนเงิน','number')+f('date','วันที่ในสลิป','date')+f('time','เวลา','time')+f('name',m.kind==='โอน'?'ผู้โอน':'ผู้ฝาก')+f('ref','เลขอ้างอิง')+(m.kind==='โอน'?f('room','ห้อง'):'')+f('note','หมายเหตุ','text','grid-column:1/-1')+'</div>'+
       (refClash(i)?'<div class="small bad">⚠ เลขอ้างอิงตรงกับสลิปอื่นที่ยอดไม่เท่ากัน AI อาจอ่านเลขไม่ครบ กรุณาเช็คเลขอ้างอิงในสลิป</div>':'')+(it.dup?'<div class="small bad">อาจซ้ำกับรายการ '+esc(it.dup.date)+' '+esc(it.dup.time||'')+' · '+nf(it.dup.amount)+' บาท '+esc(it.dup.name||'')+'</div>':'')+
-      '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ok" data-msave="'+i+'"'+(it.busy||it.st==='อ่าน…'?' disabled':'')+'>'+(it.busy?'กำลังบันทึก…':it.dup?'บันทึกต่อ (ไม่ซ้ำ)':'บันทึก')+'</button><button class="btn" data-mdrop="'+i+'">ทิ้ง</button></div></div></div>'};
+      '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ok" data-msave="'+i+'"'+(it.busy||/อ่าน…|รอสักครู่/.test(it.st||'')?' disabled':'')+'>'+(it.busy?'กำลังบันทึก…':it.dup?'บันทึกต่อ (ไม่ซ้ำ)':'บันทึก')+'</button><button class="btn" data-mdrop="'+i+'">ทิ้ง</button></div></div></div>'};
   const row=r=>'<div class="attrow"><span class="t">'+dShort(r.fordate||r.date)+(r.fordate&&r.fordate!==r.date?' <span class="small muted">(สลิป '+dShort(r.date)+')</span>':' '+esc(r.time||''))+'</span><b>'+nf(r.amount)+'</b><span class="small">'+esc(r.name||'')+(r.room?' · ห้อง '+esc(r.room):'')+(r.ref?' · <span class="muted">'+esc(r.ref)+'</span>':'')+(r.note?' · '+esc(r.note):'')+'</span>'+
     '<span style="margin-left:auto;display:flex;gap:6px">'+(S.mphotos[r.id]?'<img class="aphoto" src="'+S.mphotos[r.id]+'" alt="สลิป">':'<button class="btn" data-mslip="'+esc(r.id)+'">สลิป</button>')+'<button class="btn" data-mdel="'+esc(r.id)+'">ลบ</button></span></div>';
   let h='<input type="file" id="m-files" accept="image/*" multiple hidden>';
@@ -1109,9 +1109,9 @@ function vMoney(){
   ['โอน','ฝากเงินสด'].forEach((k,n)=>{const [ic,tt,sub]=K[k],rs=M?M.rows.filter(r=>(r.kind==='ฝากเงินสด'?'ฝากเงินสด':'โอน')===k):[],tot=rs.reduce((a,r)=>a+r.amount,0);
     h+='<section class="panel"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+(n+1)+'. '+ic+' '+tt+' <span class="small muted" style="font-weight:400">'+sub+'</span></h2>'+
       '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="mf"><span>📅 เงินของวันที่</span><input type="date" data-upday="'+k+'" value="'+esc((S.upDate||{})[k]||(M&&M.today)||'')+'"'+(M?' max="'+M.today+'"':'')+'></label>'+
-      '<button class="btn primary" data-mup="'+k+'">📷 อัป'+tt+' (เลือกได้หลายรูป)</button></div>';
+      '<button class="btn primary" data-mup="'+k+'">📷 อัป'+tt+' (เลือกได้สูงสุด 100 รูป)</button></div>';
     S.slips.forEach((it,i)=>{if(it.m.kind===k)h+=card(it,i)});
-    if(S.slips.filter(x=>x.m.kind===k).length>1)h+='<button class="btn ok" data-msaveall="1" style="width:100%;margin-top:8px"'+(S.slips.some(x=>x.st==="อ่าน…"||x.busy)?' disabled':'')+'>บันทึกทั้งหมด</button>';
+    if(S.slips.filter(x=>x.m.kind===k).length>1)h+='<button class="btn ok" data-msaveall="1" style="width:100%;margin-top:8px"'+(S.slips.some(x=>/อ่าน…|รอสักครู่/.test(x.st||"")||x.busy)?' disabled':'')+'>บันทึกทั้งหมด</button>';
     if(M)h+='<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px"><div class="small muted" style="display:flex;justify-content:space-between"><span>บันทึกแล้วเดือนนี้ '+rs.length+' รายการ</span><b style="color:var(--ink)">'+nf(tot)+' บาท</b></div>'+
       (rs.length?rs.map(row).join(''):'<div class="empty small">ยังไม่มี</div>')+'</div>';
     h+='</section>'});
@@ -1133,7 +1133,7 @@ view.addEventListener('click',async e=>{if(S.tab!=='money')return;const b=e.targ
   if(d.mslip){b.disabled=true;b.textContent='…';try{const r=await call('moneySlip',{id:d.mslip});S.mphotos[d.mslip]=r.photo}catch(err){toast(err.message)}render(true);return}
   if(d.mdel){if(!confirm('ลบรายการนี้?'))return;try{await call('moneyDel',{id:d.mdel});toast('ลบแล้ว');loadM()}catch(err){toast(err.message)}return}});
 view.addEventListener('input',e=>{const t=e.target;if(S.tab==='money'&&t.dataset.upday){S.upDate=S.upDate||{};S.upDate[t.dataset.upday]=t.value;return}if(S.tab!=='money'||t.dataset.mi==null||!t.dataset.mf)return;const it=S.slips[+t.dataset.mi];if(!it)return;it.m[t.dataset.mf]=t.dataset.mf==='amount'?t.value:t.value;it.dup=null});
-view.addEventListener('change',e=>{if(e.target.id==='m-files'&&e.target.files.length){addSlips([...e.target.files].slice(0,20));e.target.value=''}});
+view.addEventListener('change',e=>{if(e.target.id==='m-files'&&e.target.files.length){addSlips([...e.target.files].slice(0,100));e.target.value=''}});
 async function loadP(quiet){const y=S.pyear;if(S.ploading===y)return;S.ploading=y;
   try{const r=await call('pnl',{year:y},quiet);cache.set('pnl_'+r.year,r);if(r.year!==S.pyear)return;S.P=r;S.Pok=r.year;if(S.tab==='pnl')render(true)}
   catch(e){if(e.message&&!quiet)toast(e.message)}finally{if(S.ploading===y)S.ploading=null}}
