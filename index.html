@@ -403,7 +403,7 @@ details.panel>summary::before{content:'▸ ';color:var(--muted)}details.panel[op
       .then(function(r){if(!r.ok)throw new Error('ระบบขัดข้อง ('+r.status+') ลองใหม่อีกครั้ง');return r.json()})
       .then(function(d){clearTimeout(tm);ok(d)},function(e){clearTimeout(tm);fail(e&&e.name==='AbortError'?new Error('ระบบตอบช้า ลองกดใหม่อีกครั้ง (ถ้าเป็นการบันทึก ให้เช็คก่อนว่าบันทึกไปแล้วหรือยัง)'):(e&&/fetch|network|load/i.test(e.message)?new Error('เน็ตหลุด ลองใหม่อีกครั้ง'):e))})}};return o}
   /* เช็คเวอร์ชันใหม่: กลับมาเปิดแอป / ทุก 5 นาที ถ้ามีเวอร์ชันใหม่จะโหลดหน้าใหม่ให้เอง */
-  var APPV='tw-v51';window.__twV=APPV;
+  var APPV='tw-v52';window.__twV=APPV;
   window.__twCheck=function(force){return fetch('sw.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/C='([^']+)'/);
     if(m&&m[1]!==APPV){if(window.__twBusy&&window.__twBusy()&&!force)return;try{var l=+sessionStorage.getItem('twrl')||0;if(Date.now()-l<60000)return;sessionStorage.setItem('twrl',Date.now())}catch(e){}try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(function(g){g&&g.update()})}catch(e){}window.__twBeforeReload&&window.__twBeforeReload();location.reload()}}).catch(function(){})};
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')window.__twCheck()});
@@ -1437,9 +1437,13 @@ function start(){$('#app').hidden=false;
   load();loadC();                       // โหลดพร้อมกัน ไม่ต้องรอกัน
   setTimeout(()=>{if(!S.B&&!S.bloading){S.bloading=true;loadB().finally(()=>S.bloading=false)}},1500); // เตรียมแท็บการจองไว้
   setTimeout(prefetchTabs,3000)}
+/* สรุปวัน: โหลด 7 วันล่าสุดรอไว้ในครั้งเดียว สลับวันได้ทันที */
+async function prefetchDy(){try{const t=(S.D&&S.D.today)||localToday(),n=lv()>=2?7:2,ds=[];for(let i=0;i<n;i++){const d=new Date(t+'T12:00:00');d.setDate(d.getDate()-i);ds.push(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()))}
+  const L=await call('dailyMany',{dates:ds},true);(L||[]).forEach(r=>cache.set('dy_'+r.date,r));
+  if(S.Dyok!==S.dydate){const c=(L||[]).find(r=>r.date===S.dydate);if(c&&!S.dyf){S.Dy=c;dyInit(c);S.Dyok=c.date;if(S.tab==='daily'){render(true);dyRefreshTotals()}}else if(!c)return loadDy(true)}}catch(e){}}
 function prefetchTabs(){   // โหลดแท็บอื่นรอไว้เบื้องหลัง กดแท็บแล้วขึ้นทันที
   if(!S.token)return;if(!S.D){setTimeout(prefetchTabs,1500);return}
-  const q=[()=>{if(S.Eok!==S.emonth)return loadE(true)},()=>{if(S.Dyok!==S.dydate)return loadDy(true)},()=>{if(lv()>=3&&S.Ook!==S.oyear+'_'+S.omonth)return loadO(true)},()=>{if(lv()>=3&&S.Pok!==S.pyear)return loadP(true)}];
+  const q=[()=>{if(S.Eok!==S.emonth)return loadE(true)},()=>prefetchDy(),()=>{if(lv()>=3&&S.Ook!==S.oyear+'_'+S.omonth)return loadO(true)},()=>{if(lv()>=3&&S.Pok!==S.pyear)return loadP(true)}];
   (async()=>{for(const f of q){try{await f()}catch(e){}await new Promise(r=>setTimeout(r,600))}})()}
 if(S.token)start();else showLogin('');
 /* ---------- หิมะช่วงคริสต์มาส (20 พ.ย. – 6 ม.ค.) ---------- */
